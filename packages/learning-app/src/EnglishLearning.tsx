@@ -2,8 +2,9 @@ import { readSessions, SessionStars, STEP_COLORS } from './LearningMilestones';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useExampleSpeech } from './useExampleSpeech';
 import { englishLetters, englishCandidates, matchesEnglish, englishLength, englishHint, SESSION_LIMIT, type EnglishWord } from '@idioms/shared';
-import raw from '../../../data/english/words.json';
+import type { EnglishData } from './content';
 
+export function createEnglishLearning(raw: EnglishData) {
 const words: EnglishWord[] = raw.map(item => {
   if (item.category !== 'english' || !item.id || !item.word || !item.meaning) throw new Error('영어 자료 형식 오류');
   return { ...item, category: 'english' };
@@ -29,7 +30,7 @@ function pickStart(records: Records): EnglishWord {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-export default function EnglishLearning() {
+return function EnglishLearning() {
   const [saved] = useState(readRecords);
   const [savedSessions] = useState(() => readSessions(SESSIONS_KEY));
   const [sessionCount, setSessionCount] = useState(savedSessions.count);
@@ -254,4 +255,5 @@ export default function EnglishLearning() {
     {warning && <p className="notice" role="alert">{warning}</p>}
     {sessionWarning && <p className="notice" role="alert">{sessionWarning}</p>}
   </section>;
+}
 }

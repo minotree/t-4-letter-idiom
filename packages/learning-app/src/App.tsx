@@ -2,16 +2,17 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { readSessions, SessionStars, STEP_COLORS } from './LearningMilestones';
 import HanjaCardHeading from './HanjaCardHeading';
 import { candidatesFor, matchingAnswers, readingHint, migrateIdiomHistory, HANJA_SESSION_LIMIT, type Idiom } from '@idioms/shared';
-import data from './data/idioms.json';
-import englishSource from '../../../data/english/source.json';
-import { applyUpdate } from './register-pwa';
+import type { LearningAppOptions } from './content';
 import IdiomBook from './IdiomBook';
 import ContentSource from './ContentSource';
 import DictionaryDetails from './DictionaryDetails';
 import DictionaryLicense from './DictionaryLicense';
-import './styles.css';
 
-const EnglishLearning = lazy(() => import('./EnglishLearning'));
+export function createApp({ data, englishSource, loadEnglish, applyUpdate }: LearningAppOptions) {
+const EnglishLearning = lazy(async () => {
+  const [module, raw] = await Promise.all([import('./EnglishLearning'), loadEnglish()]);
+  return { default: module.createEnglishLearning(raw) };
+});
 
 const idioms: Idiom[] = data.map(item => {
   const category = item.category;
@@ -43,7 +44,7 @@ function pickStart(history: Set<string>): Idiom {
   return pool[Math.floor(Math.random() * pool.length)] ?? idioms[0];
 }
 
-export default function App() {
+return function App() {
   const [savedSessions] = useState(() => readSessions(SESSIONS_KEY));
   const [sessionCount, setSessionCount] = useState(savedSessions.count);
   const [sessionWarning, setSessionWarning] = useState(savedSessions.warning);
@@ -399,4 +400,5 @@ export default function App() {
       {page === 'home' && <section className="app-info" aria-label="앱 정보"><details><summary>앱 정보</summary><details><summary>데이터 출처·라이선스</summary><DictionaryLicense /></details></details></section>}
     </main>
   );
+}
 }

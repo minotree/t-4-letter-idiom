@@ -1,6 +1,7 @@
-import source from '../../../data/stdict/source.json';
+import { useContent } from './content';
 
 export default function DictionaryLicense() {
+  const { dictionarySource: source } = useContent();
   return <section className="dictionary-license" aria-label="표준국어대사전 출처·이용조건">
     <h2>표준국어대사전</h2>
     <p>출처: {source.author} {source.title} · {source.exportDate} 내려받기</p>

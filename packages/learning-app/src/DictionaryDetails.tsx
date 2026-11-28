@@ -1,11 +1,6 @@
-import entries from '../../../data/stdict/entries.json';
-
-type DictionaryEntry = {
-  targetCode: string; word: string; hanja: string; pronunciations: string[];
-  senses: { code: string; pos: string; definition: string; relations: { word: string; type: string }[] }[];
-};
-const dictionary: Record<string, DictionaryEntry> = entries;
+import { useContent } from './content';
 export default function DictionaryDetails({ id }: { id: string }) {
+  const { dictionary } = useContent();
   const entry = dictionary[id];
   if (!entry) return null;
   return <details className="dictionary-details" key={id}>

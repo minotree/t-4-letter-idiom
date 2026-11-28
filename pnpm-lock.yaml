@@ -56,6 +56,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@idioms/learning-app':
+        specifier: workspace:*
+        version: link:../../packages/learning-app
       '@idioms/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -84,6 +87,22 @@ importers:
       vite:
         specifier: ^7.0.0
         version: 7.3.7(@types/node@24.19.2)(jiti@2.7.0)
+
+  packages/learning-app:
+    dependencies:
+      '@idioms/shared':
+        specifier: workspace:*
+        version: link:../shared
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
 
   packages/shared: {}
 
