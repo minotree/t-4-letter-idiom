@@ -7,11 +7,13 @@ import IdiomBook from './IdiomBook';
 import ContentSource from './ContentSource';
 import DictionaryDetails from './DictionaryDetails';
 import DictionaryLicense from './DictionaryLicense';
+import { createRecordAccess } from './platform';
 
-export function createApp({ data, englishSource, loadEnglish, applyUpdate }: LearningAppOptions) {
+export function createApp({ data, englishSource, loadEnglish, applyUpdate, storage, privacyPolicyUrl }: LearningAppOptions) {
+const records = createRecordAccess(storage);
 const EnglishLearning = lazy(async () => {
   const [module, raw] = await Promise.all([import('./EnglishLearning'), loadEnglish()]);
-  return { default: module.createEnglishLearning(raw) };
+  return { default: module.createEnglishLearning(raw, storage) };
 });
 
 const idioms: Idiom[] = data.map(item => {
@@ -27,11 +29,12 @@ function currentPage() {
 
 function readHistory(key = HISTORY_KEY): { ids: string[]; warning: string } {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    const saved: unknown = JSON.parse(records.read(key) ?? '[]');
     if (!Array.isArray(saved) || !saved.every(id => typeof id === 'string')) throw new Error();
     const valid = new Set(idioms.map(item => item.id));
     return { ids: migrateIdiomHistory(saved, valid), warning: '' };
   } catch {
+    records.block(key);
     return { ids: [], warning: '이전 학습 기록을 읽지 못했습니다. 이번 학습은 계속할 수 있어요.' };
   }
 }
@@ -45,7 +48,7 @@ function pickStart(history: Set<string>): Idiom {
 }
 
 return function App() {
-  const [savedSessions] = useState(() => readSessions(SESSIONS_KEY));
+  const [savedSessions] = useState(() => readSessions(SESSIONS_KEY, records));
   const [sessionCount, setSessionCount] = useState(savedSessions.count);
   const [sessionWarning, setSessionWarning] = useState(savedSessions.warning);
   const [saved] = useState(() => readHistory());
@@ -204,12 +207,12 @@ return function App() {
   function remember(ids: string[]) {
     const next = new Set([...history, ...ids]);
     setHistory(next);
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify([...next])); setWarning(''); }
+    try { records.write(HISTORY_KEY, JSON.stringify([...next]), () => setWarning('학습 기록을 저장하지 못했습니다. 다음 접속에서는 같은 문제가 나올 수 있어요.')); setWarning(''); }
     catch { setWarning('학습 기록을 저장하지 못했습니다. 다음 접속에서는 같은 문제가 나올 수 있어요.'); }
   }
 
   function saveCollection(key: string, ids: Set<string>, version = 1) {
-    try { localStorage.setItem(`idioms:web:${key}:v${version}`, JSON.stringify([...ids])); }
+    try { records.write(`idioms:web:${key}:v${version}`, JSON.stringify([...ids]), () => setWarning('한자성어장 기록을 저장하지 못했어요. 다음 접속에서는 변경 사항이 남지 않을 수 있어요.')); }
     catch { setWarning('한자성어장 기록을 저장하지 못했어요. 다음 접속에서는 변경 사항이 남지 않을 수 있어요.'); }
   }
 
@@ -236,7 +239,7 @@ return function App() {
     if (chain.length + 1 === HANJA_SESSION_LIMIT) {
       const count = Math.min(Number.MAX_SAFE_INTEGER, sessionCount + 1);
       setSessionCount(count);
-      try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(count)); setSessionWarning(''); }
+      try { records.write(SESSIONS_KEY, JSON.stringify(count), () => setSessionWarning('완주 횟수를 저장하지 못했어요. 현재 별은 다음 접속에 남지 않을 수 있어요.')); setSessionWarning(''); }
       catch { setSessionWarning('완주 횟수를 저장하지 못했어요. 현재 별은 다음 접속에 남지 않을 수 있어요.'); }
     }
     setConnections([...connections, character]);
@@ -394,7 +397,7 @@ return function App() {
       <footer>
         <span>{page === 'home' ? '모두의 이음 · 한자와 영어 학습' : page === 'english' ? `모두의 이음 · 영어 학습 ${englishSource.rows}개` : `모두의 이음 · 한자 학습 ${idioms.length}개`}</span>
         <span>이전 학습 이력은 이 브라우저에 저장돼요. 진행 중인 이음은 새로고침하면 초기화돼요.</span>
-        <a className="privacy-policy-link" href="https://mnuappstudio.com/privacy/idiom/web/" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
+        <a className="privacy-policy-link" href={privacyPolicyUrl} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
       </footer>
       <nav className="bottom-nav" aria-label="학습 선택"><a href="#home" aria-current={page === 'home' ? 'page' : undefined}><span aria-hidden="true">⌂</span>홈</a><a href={hanjaPage === 'book' ? '#idioms' : '#main'} aria-current={page === 'quiz' || page === 'book' ? 'page' : undefined}><span aria-hidden="true">字</span>한자 학습</a><a href="#english" aria-current={page === 'english' ? 'page' : undefined}><span aria-hidden="true">Aa</span>영어 학습</a></nav>
       {page === 'home' && <section className="app-info" aria-label="앱 정보"><details><summary>앱 정보</summary><details><summary>데이터 출처·라이선스</summary><DictionaryLicense /></details></details></section>}

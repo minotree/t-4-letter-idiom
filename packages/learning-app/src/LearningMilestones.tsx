@@ -1,9 +1,11 @@
-export function readSessions(key: string): { count: number; warning: string } {
+import type { RecordAccess } from './platform';
+
+export function readSessions(key: string, records: RecordAccess): { count: number; warning: string } {
   try {
-    const count: unknown = JSON.parse(localStorage.getItem(key) ?? '0');
+    const count: unknown = JSON.parse(records.read(key) ?? '0');
     if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error();
     return { count, warning: '' };
-  } catch { return { count: 0, warning: '완주 횟수를 읽지 못했어요. 이번에는 0회부터 표시합니다.' }; }
+  } catch { records.block(key); return { count: 0, warning: '완주 횟수를 읽지 못했어요. 이번에는 0회부터 표시합니다.' }; }
 }
 
 export function SessionStars({ count, limit = 7 }: { count: number; limit?: number }) {

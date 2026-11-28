@@ -3,8 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useExampleSpeech } from './useExampleSpeech';
 import { englishLetters, englishCandidates, matchesEnglish, englishLength, englishHint, SESSION_LIMIT, type EnglishWord } from '@idioms/shared';
 import type { EnglishData } from './content';
+import { createRecordAccess, type RecordStorage } from './platform';
 
-export function createEnglishLearning(raw: EnglishData) {
+export function createEnglishLearning(raw: EnglishData, storage: RecordStorage) {
+const recordAccess = createRecordAccess(storage);
 const words: EnglishWord[] = raw.map(item => {
   if (item.category !== 'english' || !item.id || !item.word || !item.meaning) throw new Error('영어 자료 형식 오류');
   return { ...item, category: 'english' };
@@ -15,14 +17,14 @@ type Records = { history: string[]; favorites: string[]; completed: string[]; mi
 const empty = (): Records => ({ history: [], favorites: [], completed: [], mistakes: [] });
 function readRecords(): { records: Records; warning: string } {
   try {
-    const value = JSON.parse(localStorage.getItem(KEY) ?? JSON.stringify(empty())) as Records;
+    const value = JSON.parse(recordAccess.read(KEY) ?? JSON.stringify(empty())) as Records;
     const valid = new Set(words.map(item => item.id));
     for (const key of ['history', 'favorites', 'completed', 'mistakes'] as const) {
       if (!Array.isArray(value[key]) || !value[key].every(id => typeof id === 'string')) throw new Error();
       value[key] = [...new Set(value[key])].filter(id => valid.has(id));
     }
     return { records: value, warning: '' };
-  } catch { return { records: empty(), warning: '영어 학습 기록을 읽지 못했어요. 새 기록으로 계속할 수 있어요.' }; }
+  } catch { recordAccess.block(KEY); return { records: empty(), warning: '영어 학습 기록을 읽지 못했어요. 새 기록으로 계속할 수 있어요.' }; }
 }
 function pickStart(records: Records): EnglishWord {
   const unseen = words.filter(item => !records.history.includes(item.id));
@@ -32,7 +34,7 @@ function pickStart(records: Records): EnglishWord {
 
 return function EnglishLearning() {
   const [saved] = useState(readRecords);
-  const [savedSessions] = useState(() => readSessions(SESSIONS_KEY));
+  const [savedSessions] = useState(() => readSessions(SESSIONS_KEY, recordAccess));
   const [sessionCount, setSessionCount] = useState(savedSessions.count);
   const [sessionWarning, setSessionWarning] = useState(savedSessions.warning);
   const sessionAwarded = useRef(false);
@@ -151,7 +153,7 @@ return function EnglishLearning() {
 
   function save(next: Records) {
     setRecords(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); setWarning(''); }
+    try { recordAccess.write(KEY, JSON.stringify(next), () => setWarning('영어 학습 기록을 저장하지 못했어요. 다음 접속에서는 남지 않을 수 있어요.')); setWarning(''); }
     catch { setWarning('영어 학습 기록을 저장하지 못했어요. 다음 접속에서는 남지 않을 수 있어요.'); }
   }
   function choose(ch: string) { setFloating(null); setLetter(ch); setTargetId(''); setAnswer(''); setAttempts({}); setLimit(40); setMessage('글자 수·동의어·뜻을 보고 풀 후보를 선택하세요.'); }
@@ -168,7 +170,7 @@ return function EnglishLearning() {
         sessionAwarded.current = true;
         const nextCount = Math.min(Number.MAX_SAFE_INTEGER, sessionCount + 1);
         setSessionCount(nextCount);
-        try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(nextCount)); setSessionWarning(''); }
+        try { recordAccess.write(SESSIONS_KEY, JSON.stringify(nextCount), () => setSessionWarning('완주 횟수를 저장하지 못했어요. 현재 별은 다음 접속에 남지 않을 수 있어요.')); setSessionWarning(''); }
         catch { setSessionWarning('완주 횟수를 저장하지 못했어요. 현재 별은 다음 접속에 남지 않을 수 있어요.'); }
       }
       setChain([...chain, { item: selected, letter }]); setLetter(''); setTargetId(''); setAnswer(''); setAttempts({}); setLimit(40);

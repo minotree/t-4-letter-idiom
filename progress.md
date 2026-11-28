@@ -1,5 +1,15 @@
 # 사자성어 학습 구현 진행표
 
+## 공통화 C단계 최소 플랫폼 경계 분리 (2026-11-28)
+
+- 시작: main·HEAD `1003c07c65c8947e6910d2b68f7e747fa304f96d`, origin/main 대비 Ahead1·작업/스테이징 Clean 확인. A/B 기록·tmp/baseline-a,b 원본 보존, C 자료는 tmp/baseline-c/에 분리.
+- 변경: packages/learning-app/src/platform.ts에 RecordStorage(prepare/read/write), SpeechEngine(supported/create·start/stop·이벤트) 및 읽기 실패 키 보호·비동기 쓰기 순서 제어 추가. App·EnglishLearning·LearningMilestones의 직접 localStorage 호출 제거, 기존 키8개·JSON·ID/과거 오답 codec 유지. 읽기/JSON 검증 실패 키는 해당 인스턴스에서 저장 차단(재접속 후 재시도), 기존 정상 기록 덮어쓰기 방지. 쓰기 실패는 기존 안내에 연결. PWA 어댑터는 getItem/setItem 동기 호출 그대로.
+- 음성/링크: 브라우저 음성 API는 apps/web/src/platform/speech.ts로 이동. 공통 Hook의 단어/예문 순서·400ms·10초 준비 타이머·현재 요청 식별·중단/오류 상태 유지. 로컬 영어 음성 우선·언어/속도 그대로. apps/web/src/platform/storage.ts·content.ts에서 어댑터 주입. 방침 URL은 privacyPolicyUrl로 주입하되 현재 PWA URL·anchor 속성/스타일/기본 동작 유지. index.tsx에서 optional prepare Promise 완료 전 화면 마운트 차단·실패 안내 연결(PWA는 prepare 없어 즉시 렌더). 준비 실패는 읽기/쓰기 없이 종료, rejection은 즉시 관찰. 기존 applyUpdate 콜백과 웹 pwa.ts/register-pwa.ts 유지.
+- 최종 검사(모두 종료0): `pnpm.cmd --filter @idioms/learning-app typecheck`, `pnpm.cmd --dir apps/web typecheck`, `pnpm.cmd --dir apps/web build`, `pnpm.cmd test` 21개, `node --check apps/web/dist/sw.js`, `node --test scripts/check-service-worker.mjs` 10개, `node scripts/check-browser.mjs` 기존35항목, `node scripts/check-sw-redirect-browser.mjs`, `pnpm.cmd --filter @idioms/toss typecheck`, `pnpm.cmd --filter @idioms/toss build`. index의 초기화 오류 관찰 보완 후 웹 타입/빌드·SW·브라우저·업데이트 재검사 통과. 양 앱 기존500KB 청크 경고 유지. 기존 검사 항목 변경 없음.
+- 추가 검사(종료0): `node --test packages/learning-app/test/*.test.mjs` 6개(동기 저장·읽기 실패 보호·잘못된 JSON 보호·쓰기 실패·비동기 순서/오류·음성 선택/이벤트/취소), `node tmp/baseline-c/storage-browser.mjs`(실제 UI에서 읽기/파싱/쓰기 실패 후 원본 보존), `node tmp/baseline-c/init-browser.mjs`(실제 React prepare 대기 중 읽기/쓰기0·성공 후 마운트·실패 후 읽기/쓰기0), `node tmp/baseline-c/check.mjs`, `node tmp/baseline-c/compare.mjs`. 초기화 테스트의 최초2회 실행은 임시 HTTP 서버 charset 누락으로 한글 정규식 해석 실패(각1), 테스트 서버 UTF-8 명시 후 통과. 제품 소스 한글 손상 없음.
+- 기준선: 데이터10파일 SHA256·915/3839개 ID/순서·localStorage 키·JSON 구조·15화면 좌표·음훈 팝업·영어 lazy 유지. CSS SHA256 `5cecc8bbd8b02cd9efd84900a73b5df83795d5152fb8beba5cc3e635d469f8a9` 그대로. 최초 추가 캡처를 기존 브라우저 검사와 동시 실행해 영어 기록 fixture 간섭이 있었으므로 기존35항목 완료 후 직렬 재캡처, 최종 PNG15개 모두 A와 바이트 동일/B와14개 동일. B의1920홈186픽셀 차이는 C에서 A와 동일하여 재현 안 됨(이전 원인은 확정하지 않음). 비교/좌표/PNG/저장 실패 자료는 tmp/baseline-c/ 참조.
+- 영향/한계: 정상 PWA UI·저장/음성·오프라인/승인 업데이트 유지, 읽기 실패 시 저장 차단만 의도적 보호 차이. SW 소스/정책 불변, 새 번들 캐시 `idioms-web-v2-b1024176c7c5c930`. shared·토스·mobile·데이터·CSS·배포 설정·외부 버전 변경0. 독립 baseline-c-chrome-profile만 사용. Preferences/TTS/AdMob 설치·Android 구현·실기기·실제 음성/공식 배포 검증 없음. D단계 진행 가능, 이번에는 미착수. Git Add/Commit/Push·배포 없음.
+
 ## 공통화 B단계 공통 React UI 패키지 이동 (2026-11-28)
 
 - 작업 전: HEAD `bd3fcb9f23b10ab5850b796b6b3343f5905b03b8`, 예상한 A단계 progress.md 변경만 존재. 기존 A 기록과 tmp/baseline-a/ 18개 자료 보존. B 결과는 tmp/baseline-b/에 별도 저장.
