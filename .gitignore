@@ -11,6 +11,9 @@ apps/web/src/data/hanja-readings.json
 apps/toss/src/data/hanja-readings.json
 apps/web/public/hanja-license.txt
 apps/toss/public/hanja-license.txt
+apps/mobile/src/data/idioms.json
+apps/mobile/src/data/hanja-readings.json
+apps/mobile/public/hanja-license.txt
 *.ait
 
 # Secrets (only the empty example is tracked)

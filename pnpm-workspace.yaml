@@ -1,3 +1,10 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# TDS 2.5.1 declarations use React 18's global JSX namespace.
+# Keep its existing types scoped to Toss when React 19 apps are added.
+packageExtensions:
+  '@toss/tds-mobile@2.5.1':
+    peerDependencies:
+      '@types/react': '^18.3.0'

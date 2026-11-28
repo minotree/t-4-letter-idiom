@@ -15,10 +15,10 @@ export interface LearningAppOptions {
   dictionary: Record<string, DictionaryEntry>;
   dictionarySource: { author: string; title: string; exportDate: string; license: string; licenseUrl: string; url: string };
   hanjaLicenseUrl: string;
-  privacyPolicyUrl: string;
+  privacyPolicyUrl?: string;
   storage: RecordStorage;
   speech: SpeechEngine;
-  applyUpdate(worker: ServiceWorker): void;
+  applyUpdate?(worker: ServiceWorker): void;
 }
 export const ContentContext = createContext<LearningAppOptions | null>(null);
 export function useContent() {

@@ -4,6 +4,7 @@ import { useExampleSpeech } from './useExampleSpeech';
 import { englishLetters, englishCandidates, matchesEnglish, englishLength, englishHint, SESSION_LIMIT, type EnglishWord } from '@idioms/shared';
 import type { EnglishData } from './content';
 import { createRecordAccess, type RecordStorage } from './platform';
+import { CompletionCelebration, useCompletionCelebration } from './CompletionCelebration';
 
 export function createEnglishLearning(raw: EnglishData, storage: RecordStorage) {
 const recordAccess = createRecordAccess(storage);
@@ -32,7 +33,7 @@ function pickStart(records: Records): EnglishWord {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-return function EnglishLearning() {
+return function EnglishLearning({ active = true }: { active?: boolean }) {
   const [saved] = useState(readRecords);
   const [savedSessions] = useState(() => readSessions(SESSIONS_KEY, recordAccess));
   const [sessionCount, setSessionCount] = useState(savedSessions.count);
@@ -50,6 +51,7 @@ return function EnglishLearning() {
   const [attempts, setAttempts] = useState<Record<string, number>>({});
   const [message, setMessage] = useState('이어갈 알파벳을 골라 주세요.');
   const [book, setBook] = useState(false);
+  const [celebrating, setCelebrating] = useCompletionCelebration(active && !book);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [filter, setFilter] = useState<keyof Records | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -168,6 +170,7 @@ return function EnglishLearning() {
       save({ ...records, history: [...new Set([...records.history, start.id, selected.id])], completed: [...new Set([...records.completed, selected.id])] });
       if (chain.length + 1 === SESSION_LIMIT && !sessionAwarded.current) {
         sessionAwarded.current = true;
+        setCelebrating(true);
         const nextCount = Math.min(Number.MAX_SAFE_INTEGER, sessionCount + 1);
         setSessionCount(nextCount);
         try { recordAccess.write(SESSIONS_KEY, JSON.stringify(nextCount), () => setSessionWarning('완주 횟수를 저장하지 못했어요. 현재 별은 다음 접속에 남지 않을 수 있어요.')); setSessionWarning(''); }
@@ -185,6 +188,7 @@ return function EnglishLearning() {
     closeFloating();
     setConfirmRestart(false);
     if (chain.length && !finished && !window.confirm('진행 중인 이음을 마치고 새로 시작할까요?')) return;
+    setCelebrating(false);
     sessionAwarded.current = false;
     setMeaningOpen(false);
     setTranslationOpen(false);
@@ -192,6 +196,7 @@ return function EnglishLearning() {
   }
   const listed = words.filter(item => (filter === 'all' || records[filter].includes(item.id)) && `${item.word} ${item.meaning} ${item.partOfSpeech}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="english-learning learning-shell panel" aria-label="영어 단어 이음 학습">
+    {celebrating && <CompletionCelebration />}
     <div className="book-heading english-rank-heading"><h1>영어 글자잇기</h1><SessionStars count={sessionCount} /></div>
     <p className="english-word-total">{words.length}개 단어 · {SESSION_LIMIT}문제를 모두 이으면 작은 별 하나</p>
     <div className="learning-tabs"><button aria-pressed={!book} onClick={() => { closeFloating(); setBook(false); setLimit(40); }}>퀴즈 풀기</button><button aria-pressed={book} onClick={() => { closeFloating(); setBook(true); setLimit(40); }}>나의 단어장</button></div>

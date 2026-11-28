@@ -784,3 +784,41 @@
 footer { max-width: 760px; margin-left: auto; margin-right: auto; flex-wrap: wrap; min-width: 0; }
 .privacy-policy-link { display: flex; align-items: center; width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; color: #53665a; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .privacy-policy-link:focus-visible { outline: 2px solid #52675c; outline-offset: 2px; border-radius: 4px; }
+
+
+.learning-shell .guide p {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* Shared completion celebration; visual rules match Toss. */
+.completion-celebration { position: fixed; inset: 0 0 var(--celebration-menu-height, 100px); z-index: 9; overflow: hidden; pointer-events: none; user-select: none; }
+.completion-confetti-piece {
+  position: absolute;
+  left: var(--confetti-start);
+  bottom: -24px;
+  background: var(--confetti-color);
+  opacity: 0;
+  animation-name: completion-confetti-launch;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes completion-confetti-launch {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  55% {
+    transform: translate3d(var(--confetti-x), var(--confetti-rise), 0) rotate(var(--confetti-spin));
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translate3d(var(--confetti-x), var(--confetti-end), 0) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .completion-celebration { display: none; }
+  .completion-confetti-piece { animation: none; }
+}

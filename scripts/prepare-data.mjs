@@ -27,7 +27,7 @@ for (const item of cheonjamun) {
 }
 if (!idioms.length) throw new Error('학습 데이터가 비어 있습니다.');
 const target = process.argv[2] ?? 'web';
-if (!['web', 'toss'].includes(target)) throw new Error('지원하지 않는 데이터 생성 대상입니다.');
+if (!['web', 'toss', 'mobile'].includes(target)) throw new Error('지원하지 않는 데이터 생성 대상입니다.');
 await mkdir(new URL(`apps/${target}/src/data/`, root), { recursive: true });
 await writeFile(new URL(`apps/${target}/src/data/idioms.json`, root), JSON.stringify(idioms));
 console.log(`천자문 ${cheonjamun.length}개 중 중복 ${overlaps.length}개: ${overlaps.map(item => item.hanja).join(', ')}`);

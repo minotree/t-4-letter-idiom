@@ -8,6 +8,7 @@ import ContentSource from './ContentSource';
 import DictionaryDetails from './DictionaryDetails';
 import DictionaryLicense from './DictionaryLicense';
 import { createRecordAccess } from './platform';
+import { CompletionCelebration, useCompletionCelebration } from './CompletionCelebration';
 
 export function createApp({ data, englishSource, loadEnglish, applyUpdate, storage, privacyPolicyUrl }: LearningAppOptions) {
 const records = createRecordAccess(storage);
@@ -60,6 +61,7 @@ return function App() {
   const [completed, setCompleted] = useState(() => new Set(savedCompleted.ids));
   const [mistakes, setMistakes] = useState(() => new Set(savedMistakes.ids));
   const [page, setPage] = useState(currentPage);
+  const [celebrating, setCelebrating] = useCompletionCelebration(page === 'quiz');
   const [englishOpened, setEnglishOpened] = useState(() => location.hash === '#english');
   const [hanjaPage, setHanjaPage] = useState(() => location.hash === '#idioms' ? 'book' : 'quiz');
   const [history, setHistory] = useState(() => new Set(saved.ids));
@@ -107,10 +109,10 @@ return function App() {
     const available = (event: Event) => setUpdate((event as CustomEvent<ServiceWorker>).detail);
     const network = () => setOffline(!navigator.onLine);
     const pwaError = () => setWarning('오프라인 준비를 완료하지 못했어요. 연결 상태를 확인하고 다시 접속해 주세요.');
-    window.addEventListener('idioms-update', available);
+    if (applyUpdate) window.addEventListener('idioms-update', available);
     window.addEventListener('online', network);
     window.addEventListener('offline', network);
-    window.addEventListener('idioms-pwa-error', pwaError);
+    if (applyUpdate) window.addEventListener('idioms-pwa-error', pwaError);
     return () => {
       window.removeEventListener('idioms-update', available);
       window.removeEventListener('online', network);
@@ -237,6 +239,7 @@ return function App() {
     const learned = new Set([...completed, item.id]);
     setCompleted(learned); saveCollection('completed', learned);
     if (chain.length + 1 === HANJA_SESSION_LIMIT) {
+      setCelebrating(true);
       const count = Math.min(Number.MAX_SAFE_INTEGER, sessionCount + 1);
       setSessionCount(count);
       try { records.write(SESSIONS_KEY, JSON.stringify(count), () => setSessionWarning('완주 횟수를 저장하지 못했어요. 현재 별은 다음 접속에 남지 않을 수 있어요.')); setSessionWarning(''); }
@@ -263,6 +266,7 @@ return function App() {
   }
 
   function restart() {
+    setCelebrating(false);
     closeFloating();
     setMeaningOpen(false);
     locked.current = false;
@@ -275,6 +279,7 @@ return function App() {
 
   return (
     <main className={`app${page === 'home' ? ' home-page' : ''}`}>
+      {celebrating && <CompletionCelebration />}
       <header className="page-header">
         <a className="brand" href="#home">모두의 이음 <span>{page === 'home' ? '한자와 영어, 이어지는 배움' : page === 'english' ? '영어 학습' : '한자 학습'}</span></a>
         <span className="edition">하루 한 번, 즐거운 배움</span>
@@ -389,15 +394,15 @@ return function App() {
         <IdiomBook idioms={idioms} favorites={favorites} completed={completed} mistakes={mistakes} legacyMistakeCount={legacyMistakes.ids.length} onFavorite={toggleFavorite} />
       </div>
       </section>
-      <div hidden={page !== 'english'} id="english">{englishOpened && <Suspense fallback={<p role="status">영어 학습을 준비하고 있어요.</p>}><EnglishLearning /></Suspense>}</div>
+      <div hidden={page !== 'english'} id="english">{englishOpened && <Suspense fallback={<p role="status">영어 학습을 준비하고 있어요.</p>}><EnglishLearning active={page === 'english'} /></Suspense>}</div>
       {warning && <p className="notice" role="alert">{warning}</p>}
       {sessionWarning && <p className="notice" role="alert">{sessionWarning}</p>}
       {offline && <p className="notice" role="status">오프라인이에요. 저장된 학습 자료로 계속할 수 있어요.</p>}
-      {update && <div className="notice">새 버전이 준비됐어요. 적용하면 현재 이음이 종료됩니다. <button onClick={() => applyUpdate(update)}>지금 업데이트</button></div>}
+      {update && applyUpdate && <div className="notice">새 버전이 준비됐어요. 적용하면 현재 이음이 종료됩니다. <button onClick={() => applyUpdate(update)}>지금 업데이트</button></div>}
       <footer>
         <span>{page === 'home' ? '모두의 이음 · 한자와 영어 학습' : page === 'english' ? `모두의 이음 · 영어 학습 ${englishSource.rows}개` : `모두의 이음 · 한자 학습 ${idioms.length}개`}</span>
         <span>이전 학습 이력은 이 브라우저에 저장돼요. 진행 중인 이음은 새로고침하면 초기화돼요.</span>
-        <a className="privacy-policy-link" href={privacyPolicyUrl} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
+        {privacyPolicyUrl && <a className="privacy-policy-link" href={privacyPolicyUrl} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>}
       </footer>
       <nav className="bottom-nav" aria-label="학습 선택"><a href="#home" aria-current={page === 'home' ? 'page' : undefined}><span aria-hidden="true">⌂</span>홈</a><a href={hanjaPage === 'book' ? '#idioms' : '#main'} aria-current={page === 'quiz' || page === 'book' ? 'page' : undefined}><span aria-hidden="true">字</span>한자 학습</a><a href="#english" aria-current={page === 'english' ? 'page' : undefined}><span aria-hidden="true">Aa</span>영어 학습</a></nav>
       {page === 'home' && <section className="app-info" aria-label="앱 정보"><details><summary>앱 정보</summary><details><summary>데이터 출처·라이선스</summary><DictionaryLicense /></details></details></section>}
