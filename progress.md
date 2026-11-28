@@ -1,5 +1,13 @@
 # 사자성어 학습 구현 진행표
 
+## PWA 공통 footer 개인정보처리방침 링크 (2026-11-28)
+
+- 요청/변경: `apps/web/src/App.tsx`의 공통 footer 안내 다음 독립된 줄에 `개인정보처리방침` 링크 추가. 주소 `https://mnuappstudio.com/privacy/idiom/web/`, `target="_blank"`, `rel="noopener noreferrer"`, `className="privacy-policy-link"`. `styles.css`에 줄바꿈·44px 터치 영역·밑줄·키보드 포커스 스타일만 추가. 홈/학습·고정 메뉴·저장 방식 유지.
+- 검증: `pnpm.cmd --dir apps/web typecheck` 통과(종료 0), `pnpm.cmd --dir apps/web build` 통과(0, 기존 500KB 청크 경고). `node --test scripts/check-service-worker.mjs` 10개 통과(0), `node --check apps/web/dist/sw.js` 통과(0). `node scripts/check-browser.mjs` 35항목 통과(0): 한자/영어 학습·즐겨찾기/오답/이력/완주·오프라인/복구·승인 업데이트·localStorage 유지. `node scripts/check-sw-redirect-browser.mjs` 통과(0): 실제 로컬 302·설치 실패 보존·승인 업데이트 후 한자/영어 기록 유지.
+- 화면/인코딩: 파일 생성 없이 실행한 전용 CDP 검사 통과(0). Chromium 320/390/1280px × 홈/한자/영어 9조합에서 링크 표시·정확한 주소/속성·안내 아래 배치·44px 높이·가로 넘침 없음·하단 메뉴 비겹침·Tab/Shift+Tab 포커스와 2px 외곽선 확인. UTF-8 소스와 실제 빌드 JS에 한글 원문 및 코드 포인트 `AC1C C778 C815 BCF4 CC98 B9AC BC29 CE68` 확인, 기존 App.tsx 한글 문자 배열이 HEAD와 동일함을 비교. 한글 코드는 파일 편집 도구로 수정했으며 PowerShell 파이프로 전달하지 않음.
+- 캐시: 기존 `idioms-web-v2-b7a50dae376cdd0c` → 새 빌드 `idioms-web-v2-4b46125266e9320f`. 번들 변경에 따른 기존 자동 버전 생성이며 SW/업데이트 소스는 수정하지 않음. 학습 localStorage 키·형식 변경 없음.
+- 범위/적용: 허용한 App.tsx·styles.css·progress.md 3개만 수정. `git diff --check` 통과(0, progress.md 줄바꿈 변환 예고만 있음), `git diff --stat`·`git status --short` 확인(각 0): 3파일 16줄 추가·1줄 삭제, 스테이징 없음. 토스·모바일/Android·공통 패키지·의존성·학습 원본 변경 없음. 빌드 prebuild는 기존 절차대로 Git 제외 웹 데이터 생성물만 재생성. 스테이징·커밋·푸시·운영 배포 미실행. 실제 기기 설치 PWA의 외부 페이지 열림·공식 사이트 배포 확인은 대기이며 로컬 검사는 외부 방침 페이지 가용성을 검증하지 않음.
+
 ## Cloudflare Pages PWA 앱 셸·캐시 안정성 개선 (2026-11-28)
 
 - 요청: `/index.html` 리디렉션 응답의 탐색 재사용 오류 위험 제거, 기존 오프라인·승인 업데이트·학습 기록 유지. 배포 환경은 사용자 제공 Cloudflare Pages·공식 주소 `https://idiom.mnuappstudio.com/`이며 이번 작업에서 실제 배포하지 않음.

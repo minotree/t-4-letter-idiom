@@ -390,7 +390,11 @@ export default function App() {
       {sessionWarning && <p className="notice" role="alert">{sessionWarning}</p>}
       {offline && <p className="notice" role="status">오프라인이에요. 저장된 학습 자료로 계속할 수 있어요.</p>}
       {update && <div className="notice">새 버전이 준비됐어요. 적용하면 현재 이음이 종료됩니다. <button onClick={() => applyUpdate(update)}>지금 업데이트</button></div>}
-      <footer><span>{page === 'home' ? '모두의 이음 · 한자와 영어 학습' : page === 'english' ? `모두의 이음 · 영어 학습 ${englishSource.rows}개` : `모두의 이음 · 한자 학습 ${idioms.length}개`}</span><span>이전 학습 이력은 이 브라우저에 저장돼요. 진행 중인 이음은 새로고침하면 초기화돼요.</span></footer>
+      <footer>
+        <span>{page === 'home' ? '모두의 이음 · 한자와 영어 학습' : page === 'english' ? `모두의 이음 · 영어 학습 ${englishSource.rows}개` : `모두의 이음 · 한자 학습 ${idioms.length}개`}</span>
+        <span>이전 학습 이력은 이 브라우저에 저장돼요. 진행 중인 이음은 새로고침하면 초기화돼요.</span>
+        <a className="privacy-policy-link" href="https://mnuappstudio.com/privacy/idiom/web/" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
+      </footer>
       <nav className="bottom-nav" aria-label="학습 선택"><a href="#home" aria-current={page === 'home' ? 'page' : undefined}><span aria-hidden="true">⌂</span>홈</a><a href={hanjaPage === 'book' ? '#idioms' : '#main'} aria-current={page === 'quiz' || page === 'book' ? 'page' : undefined}><span aria-hidden="true">字</span>한자 학습</a><a href="#english" aria-current={page === 'english' ? 'page' : undefined}><span aria-hidden="true">Aa</span>영어 학습</a></nav>
       {page === 'home' && <section className="app-info" aria-label="앱 정보"><details><summary>앱 정보</summary><details><summary>데이터 출처·라이선스</summary><DictionaryLicense /></details></details></section>}
     </main>
