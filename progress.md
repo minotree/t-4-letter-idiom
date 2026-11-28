@@ -1,5 +1,13 @@
 # 사자성어 학습 구현 진행표
 
+## PWA footer 폭을 본문에 정렬 (2026-11-28)
+
+- 요청/원인: PC footer가 본문보다 넓음. 본문 `.home-screen`·`.learning-shell`의 `max-width: 760px`, 하단 `.bottom-nav`의 `width: min(100%, 760px)`와 달리 footer는 최대 폭 없는 블록이었음.
+- 변경: `apps/web/src/styles.css` footer에 `max-width: 760px`, 좌우 `margin: auto`, `min-width: 0`만 추가. 기존 flex 줄바꿈·상단 구분선·색상·글자·개인정보 링크 및 44px 터치 영역 유지. 본문/메뉴 크기·App.tsx·SW·저장 방식·토스/Android/공통 패키지 변경 없음.
+- 검증: `pnpm.cmd --dir apps/web typecheck`, `pnpm.cmd --dir apps/web build` 통과(각 종료 0, 기존 청크 크기 경고). 파일 생성 없는 전용 Chromium CDP 검사 통과(0): 320/390/768/1280/1920px × 홈/한자/영어 15조합, 본문과 footer 실제 좌우 경계 일치·가로 넘침/안내와 링크 겹침 없음·하단 메뉴 비겹침·링크 주소/속성/밑줄/44px/Tab 포커스 유지. HEAD CSS와 수정 CSS를 같은 페이지에서 번갈아 적용해 본문·메뉴 좌표와 크기 불변 확인. 최초 비교 검사는 스타일시트 재활성화 대기 누락으로 실패(1), 대기를 추가한 검사로 전 조합 재검증 통과.
+- 좌표: 세 화면 공통 본문=footer 좌우는 320px에서 16~304, 390px에서 16~374, 768px에서 32~721, 1280px에서 252.5~1012.5, 1920px에서 572.5~1332.5. PC 최대 폭 760px에서 메뉴 경계도 일치. 세로 스크롤바가 있는 데스크톱 모사 환경은 표시 너비보다 레이아웃 viewport가 15px 작음. 좁은 화면의 고정 메뉴는 기존처럼 viewport 폭을 사용하고 footer는 본문 여백을 유지.
+- 적용: `git diff --check` 통과(0, progress.md 줄바꿈 변환 예고만 있음), `git diff --stat`·`git status --short` 확인(0): styles.css·progress.md 2개, 9줄 추가·1줄 삭제, 스테이징 없음. 로컬만 변경, 실제 설치 기기/운영 배포 미검증. 커밋·푸시·배포 없음.
+
 ## PWA 공통 footer 개인정보처리방침 링크 (2026-11-28)
 
 - 요청/변경: `apps/web/src/App.tsx`의 공통 footer 안내 다음 독립된 줄에 `개인정보처리방침` 링크 추가. 주소 `https://mnuappstudio.com/privacy/idiom/web/`, `target="_blank"`, `rel="noopener noreferrer"`, `className="privacy-policy-link"`. `styles.css`에 줄바꿈·44px 터치 영역·밑줄·키보드 포커스 스타일만 추가. 홈/학습·고정 메뉴·저장 방식 유지.
