@@ -34,6 +34,10 @@ pnpm.cmd --filter @idioms/web preview --host 127.0.0.1 --port 4173 --strictPort
 
 ## PWA·캐시
 
+- 2026-11-28: Cloudflare Pages 호환을 위해 앱 셸의 요청·캐시 키를 `/`로 통일했다. HTML은 HTTP 200·`text/html`·같은 origin의 루트 최종 URL을 검증하고 새 Response로 재구성한다. 복구도 루트만 요청하며 캐시 쓰기 실패가 온라인 응답을 막지 않는다. 캐시가 없는 오프라인 접속은 자동 재시도 없이 503 안내를 반환한다.
+- 캐시는 `idioms-web-v2-<hash>` 형식이며 번들·지정 public 파일·`pwa.ts` 구현을 해시에 포함한다. 필수 캐시 설치 실패 시 기존 활성 버전은 유지하고 이번 설치가 새로 만든 캐시만 정리한다. 기존 캐시는 새 버전 활성화 시 정리하며 localStorage는 건드리지 않는다.
+- 빌드 후 `node --test scripts/check-service-worker.mjs`로 생성 SW 회귀 검사, 전용 CDP Chromium(9223) 준비 후 `node scripts/check-sw-redirect-browser.mjs`로 로컬 Pages형 302·오프라인·설치 실패·승인 업데이트·기록 보존 검사를 실행한다. 후자는 임시 로컬 서버(4175)를 사용하며 실제 Cloudflare 배포 검증과 구분한다.
+
 - 영어 퀴즈 현재 카드와 단어장에서 듣기·느리게·정지를 제공한다. 단어를 먼저 읽고 0.4초 후 예문을 읽는다. 기기의 영어 음성을 이용하는 브라우저 TTS이며 음성 파일은 캐시하지 않는다. 기기 음성에 따라 네트워크가 필요할 수 있다. 실제 iPhone PWA의 재생·음질·오프라인 여부는 별도 확인한다.
 
 - manifest, 자체 제작 아이콘, 빌드 JS/CSS와 텍스트 학습 데이터를 정적 캐시에 저장한다. API·인증 응답 캐시는 없다. 현재 정적 빌드는 gzip 기준 JS 약 109KB다.

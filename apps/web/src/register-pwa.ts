@@ -21,12 +21,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         if (worker) window.dispatchEvent(new CustomEvent('idioms-update', { detail: worker }));
       }
       if (registration.waiting) announce(registration.waiting);
-      registration.addEventListener('updatefound', () => {
+      function watchInstallation() {
         const worker = registration.installing;
-        worker?.addEventListener('statechange', () => {
+        function changed() {
+          if (!worker) return;
           if (worker.state === 'installed' && navigator.serviceWorker.controller) announce(registration.waiting);
-        });
-      });
+          if (worker.state === 'redundant') window.dispatchEvent(new CustomEvent('idioms-pwa-error'));
+        }
+        worker?.addEventListener('statechange', changed);
+        changed();
+      }
+      registration.addEventListener('updatefound', watchInstallation);
+      watchInstallation();
     } catch {
       window.dispatchEvent(new CustomEvent('idioms-pwa-error'));
     }

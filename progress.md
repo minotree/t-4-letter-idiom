@@ -1,5 +1,14 @@
 # 사자성어 학습 구현 진행표
 
+## Cloudflare Pages PWA 앱 셸·캐시 안정성 개선 (2026-11-28)
+
+- 요청: `/index.html` 리디렉션 응답의 탐색 재사용 오류 위험 제거, 기존 오프라인·승인 업데이트·학습 기록 유지. 배포 환경은 사용자 제공 Cloudflare Pages·공식 주소 `https://idiom.mnuappstudio.com/`이며 이번 작업에서 실제 배포하지 않음.
+- 변경: `apps/web/pwa.ts`의 precache·앱 셸 요청/키를 루트로 통일. HTTP 200·HTML MIME·동일 origin/루트 최종 URL 검증, 캐시 응답 재검증·Response 재구성, 루트 기준 복구·캐시 쓰기 실패 격리·오프라인 503 안내. v2 캐시 이름과 구현 파일 해시 포함, 설치 실패 시 신규 캐시만 정리. `register-pwa.ts`는 설치 실패 상태를 기존 안내에 연결. `App.tsx`·저장 키/형식·공통 패키지·학습 원본·토스/모바일·Vercel 설정은 변경하지 않음.
+- 검사 파일: `scripts/check-service-worker.mjs`(생성 SW VM 회귀), `scripts/check-sw-redirect-browser.mjs`(실제 Chromium·로컬 302 서버), `scripts/check-browser.mjs`(업데이트 후 기록/루트 키 확인 추가). 운영 절차는 `apps/web/README.md`에 반영.
+- 검증: `pnpm.cmd --dir apps/web typecheck`, `pnpm.cmd --dir apps/web build` 통과(종료 0, 기존 500KB 청크 크기 경고). `node --check apps/web/dist/sw.js` 통과(0). `node --test scripts/check-service-worker.mjs` 10개 통과(0): 리디렉션 응답 재구성·잘못된 HTML 차단·루트 복구·쓰기 실패·설치 실패 기존 캐시 보존·오프라인 503. `node scripts/check-browser.mjs` 통과(0): 한자/영어·오프라인·복구·승인 업데이트·기록 보존·설치 적합성 등 35항목. `node scripts/check-sw-redirect-browser.mjs` 최종 통과(0): 실제 302 응답 캐시에서 탐색/오프라인·실패 안내·기존 버전 유지·승인 후 한자/영어 즐겨찾기/오답/학습/완주 기록 보존. 최초 추가 검사에서 CDP 최상위 await 문법 오류로 실패(1), async 래퍼로 검사 코드 수정 후 재검증 통과.
+- 최종 검토: `git diff --check` 통과(종료 0, LF→CRLF 변환 예고만 있음). 작업 트리 수정 5개·신규 검사 파일 2개, 스테이징 없음.
+- 적용/남은 작업: 로컬만 변경. 실제 Cloudflare 응답 헤더·CDN 규칙·기존 설치 버전에서 공식 도메인 업데이트·실제 기기 설치 검증 대기. 기존 Vercel origin 기록 자동 이전은 이번 범위 밖. 커밋·푸시·업로드·배포 없음. 빌드 시 기존 prebuild가 Git 제외 웹 데이터 생성물을 재생성했으며 원본 데이터는 변경하지 않음.
+
 ## 앱 정보를 홈 화면에만 표시 (2026-10-31)
 
 - 요청/변경: PWA·토스 `App.tsx`의 앱 정보 영역을 홈 화면에서만 렌더링하도록 변경. 학습·단어장에서는 제외. `docs/requirements.md`에 표시 범위 반영. 출처·고지 내용은 유지.

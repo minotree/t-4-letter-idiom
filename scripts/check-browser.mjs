@@ -212,13 +212,17 @@ try {
   await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   const swPath = new URL('../apps/web/dist/sw.js', import.meta.url);
   const originalWorker = await readFile(swPath, 'utf8');
+  const savedLearningStorage = await evaluate(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('idioms:web:'))))`);
   try {
-    await writeFile(swPath, originalWorker.replace(/idioms-web-([a-f0-9]+)/, 'idioms-web-browser-update-check'));
+    await writeFile(swPath, originalWorker.replace(/idioms-web-v2-([a-f0-9]+)/, 'idioms-web-browser-update-check'));
     await evaluate(`(async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); })()`);
     await until(`Array.from(document.querySelectorAll('.notice button')).some(button => button.textContent === '지금 업데이트')`);
     await evaluate(`Array.from(document.querySelectorAll('.notice button')).find(button => button.textContent === '지금 업데이트').click()`);
     await until(`(async () => { const keys = await caches.keys(); return keys.filter(key => key.startsWith('idioms-web-')).length === 1 && keys.includes('idioms-web-browser-update-check') && !!document.querySelector('.characters'); })()`);
     checks.push('새 버전 대기 안내·사용자 적용·구버전 캐시 정리');
+    assert.equal(await evaluate(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('idioms:web:'))))`), savedLearningStorage);
+    assert.equal(await evaluate(`(async () => { const cache = await caches.open('idioms-web-browser-update-check'); return !!await cache.match(location.origin + '/') && !await cache.match(location.origin + '/index.html'); })()`), true);
+    checks.push('업데이트 후 localStorage 학습 기록 유지·앱 셸 루트 캐시 키');
   } finally { await writeFile(swPath, originalWorker); }
   const legacy = { '輕佻浮薄': '輕躁浮薄', '龍味鳳湯': '龍尾鳳湯', '李下不整冠': '李下不正冠', '耳懸鈴鼻懸鈴': '耳懸令鼻懸令', '前途遙遠': '前途遼遠', '敝袍破笠': '弊袍破笠' };
   const previousIds = dataset.map(item => legacy[item.id] ?? item.id);
