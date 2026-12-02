@@ -28,7 +28,7 @@ export function useExampleSpeech() {
       const separator = text.indexOf('. ');
       const parts = separator >= 0 ? [text.slice(0, separator), text.slice(separator + 2)] : [text];
       const play = (index: number) => {
-        const utterance = speech.create(parts[index].trim(), slow ? 0.75 : 1);
+        const utterance = speech.create(parts[index].trim(), slow ? 0.75 : 1, { id, part: index === 0 ? 'word' : 'example' });
         current.current = utterance;
         setActiveId(id);
         utterance.onstart = () => {
@@ -67,11 +67,13 @@ export function useExampleSpeech() {
     const hidden = () => { if (document.hidden) stop(); };
     window.addEventListener('hashchange', stop);
     window.addEventListener('pagehide', stop);
+    window.addEventListener('idioms-audio-interrupt', stop);
     document.addEventListener('visibilitychange', hidden);
     return () => {
       cancel();
       window.removeEventListener('hashchange', stop);
       window.removeEventListener('pagehide', stop);
+      window.removeEventListener('idioms-audio-interrupt', stop);
       document.removeEventListener('visibilitychange', hidden);
     };
   }, [cancel, stop]);

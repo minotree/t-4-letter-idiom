@@ -1,5 +1,29 @@
 # 사자성어 학습 구현 진행표
 
+## 영어 MP3 통합 작업 문서·Git 마무리 (2026-12-02)
+
+- 승인: 사용자의 `마무리하자` 명령으로 이번 작업 문서 정리·명시적 파일 스테이징·커밋·origin/main 일반 푸시를 승인받음. 시작 HEAD `ad0617c`, main과 로컬 origin/main 차이0/0. 기존 영어 음성 변경만 존재하며 스테이징 없음.
+- 검토: 이번 코드·전체 매핑·검사 도구·docs/english-audio.md·요구사항·플랫폼 README·AGENTS와 단계표를 대조. 루트 README/AGENTS의 오래된 모바일 준비 폴더·Git 저장소 없음 문구를 실제 구현 상태로 정리함. 제품 소스는 이번 마무리에서 추가 수정하지 않음.
+- 검사: 직전 동일 코드에서 통과한 전수3,839개/타입/단위/브라우저/빌드/서명 검사를 재실행하지 않음. 이번 문서·경로·검사 기록·diff 검토 및 `git diff --check`, `git diff --cached --check` 각0. 이번 작업27개 파일만 스테이징하며 MP3/APK/.ait/임시 백업·비밀 설정은 제외. 실제 커밋·푸시 결과는 마무리 보고에 기록한다.
+- 남은 작업: 토스 Android 우선 실기기·스피커 검증 후 iOS/설치 PWA/A23 독립 앱 확인, 음질·정책 정합성 검토. 전체 음성 작업 완료 판정은 보류한다. 이번 Git 마무리는 업로드·배포·설치 승인을 포함하지 않는다.
+- 아래 통합 기록의 ‘Git 미실행’은 마무리 승인 전 상태이며, 이번 커밋·푸시 결과는 최종 마무리 보고를 따른다.
+
+## 세 플랫폼 영어 MP3 전체 통합·실기기 확인 대기 (2026-12-02)
+
+- 요청/판정: 토스 Android 우선, iOS→PWA→독립 Android에 기존 Cloudflare MP3 전체3,839개 공동 사용. **구현·자동 검사만 완료, 토스 Android 해결/전체 완료 아님.** 사용자는 현재 토스 기기 검증 불가라고 답함. ADB는 처음 A23 unauthorized, 후속 기기 없음. 실제 토스/iOS·설치 PWA·A23 앱 설치/청취 미실행.
+- 시작: 주 저장소 작업 트리 깨끗함. 참고 영어 낱말은 기존 AGENTS.md/progress.md 변경과 artifacts/android-apk-backups/만 존재하며 종료 시 동일. 참고 프로젝트·서버·기존 데이터/저장 키·학습 규칙·화면/문구·광고·별/폭죽·SW 정책 소스는 변경하지 않음. 새 의존성/설치/lockfile 변경 없음.
+- 구현: shared의 audio.ts(계약/매핑/무음 분리/메모리 WAV), audio-player.ts(검증·단일 HTMLAudio·캐시/취소), english-audio.json(전체 매핑). 공개 subpath exports 사용. 세 앱 platform/speech.ts 연결, Toss/공통 useExampleSpeech의 ID·구간 문맥과 native interrupt 연결. MainActivity onPause/onResume 보완. 훅/UI/400ms/1/.75 유지. 영구 음성 생성·복사·내장 없이 요청 파일만 fetch, MIME/길이/SHA-256 확인, 디코딩 무음 기준 분리, 임시 Blob 재생. PCM 캐시 최대4개/8MiB(현재 디코딩/Blob 임시 메모리 별도), HTTP 기본 캐시, credentials omit/no-referrer.
+- 전수: `python scripts/prepare-english-audio.py --source D:/DEV/t-crossword-app --check --decode` 0. ID·단어·예문·파일·해시3,839개 모두 일치,163,234,176 bytes, 로컬 전체 디코딩·분리 무음/비무음 통과, 중복 표제어0/같은 예문8그룹. sourceId/해시/샘플 위치/24kHz를 보존. 메타데이터 약1.18MB, 별도gzip348,644 bytes. 원격 전체 음성 다운로드 안 함.
+- 타입/단위: `pnpm.cmd typecheck` 0(영향 세 앱·공통); `pnpm.cmd test` 26개0; `node --test packages/learning-app/test/*.test.mjs scripts/check-toss-interstitial.mjs` 11개0; `node --test scripts/check-service-worker.mjs` 10개0. 이전 중복 실행형 테스트는 호스트 초기화/객체 미생성 검사로 정리함.
+- 빌드: `pnpm.cmd --filter @idioms/web build`, `pnpm.cmd --filter @idioms/mobile build`, `$env:TOSS_APP_NAME='modu-ieum'; pnpm.cmd --filter @idioms/toss bundle` 각0. 기존500KB 청크 경고 유지. 최종 .ait deploymentId `01a236a5-220b-78bc-be35-93439d36361e`,1,284,852 bytes,SHA256 `a9f911cea301805c43d9b9a37545ef72dfca06473e04dabdf8c6327b3bd00d96`. 앞서 생성한 `01a2369f-d4c0-7970-858b-14685434fa60`는 최종 캐시/생명주기 보완 전 중간 산출물이다. 업로드 안 함.
+- 브라우저: 전용 CDP9223/분리 프로필·preview4173/5175/4174. `node scripts/check-browser.mjs` 35항목0(학습/오프라인/업데이트 기록 보존, MP3 전송/미디어는 테스트 대역); `check-toss-browser.mjs` 0; `check-toss-banner.mjs` 0(모의SDK), `check-toss-celebration.mjs` 0; `check-learning-celebration.mjs` 0(PWA/모바일 완주·별·폭죽 및 소진 fixture); `check-sw-redirect-browser.mjs` 0(실제302/승인 갱신/오프라인/기록).
+- 실MP3 브라우저: `node scripts/check-mp3-browser.mjs` 0. 원격6개 표본을 이용해8개 구간 재생·반복/재시작·1/.75·같은 예문 양쪽 ID·한 오디오 객체·같은 파일 두 구간 재사용·중단/숨김·오프라인 실패 검사. 연결 예약409.8ms. YOU 추정 기본주파수1배216.2Hz/HTMLAudio .75배214.3Hz/Web Audio .75배160Hz로 HTMLAudio pitch 보존 선택을 확인. **스피커 출력/사람의 음질·발음 평가는 미검증.** tmp/audio-checks/browser-real-mp3.json.
+- Android: 이전 APK5,046,628 bytes/SHA256 `2b3086319ee287def215e800f2d0809ade652f03ad9f655c7e6b2bbb5424c4d2`를 tmp/apk-backups/2026-12-02-english-mp3/app-debug-before-mp3.apk에 신규 백업·해시 일치. `pnpm.cmd --filter @idioms/mobile exec cap sync android` 및 JDK21 `gradlew.bat "-Dorg.gradle.java.home=$env:JAVA_HOME" --no-daemon --console=plain :app:assembleDebug` 최종0. flatDir/SDK XML 경고 유지. APK5,436,776 bytes/SHA256 `e5d50a7acda7cedd7146f8325c08d6acce1c7ef8ba5b76e31dd8fbeab60734c9`.
+- 산출물: `python -X utf8 scripts/check-audio-artifacts.py` 0. AIT4파일/APK6파일이 각 dist와 바이트 동일, 각각3,839개 ID 포함, MP3/WAV·speechSynthesis 없음. 기존/신규 apksigner 검증·서명 동일, 패키지 com.mnuappstudio.idiom/versionCode1/versionName1.0/min24/target36/이름 동일. tmp/audio-checks/artifacts.json. 실제 설치 아님.
+- 초기 실패/복구: 소수점 단위 테스트 기대값→정수 샘플값 수정 후0; Toss 검사5174→실제preview5175 후0; 모바일4174 미기동→기동 후 회귀0. cap sync의 uv_os_get_passwd 및 Gradle 캐시 접근 샌드박스 실패→도구 권한 승인 후 동일 명령0. 문서 patch의 문맥/중복 경로 오류는 재적용, 실패 patch는 반영되지 않음. 실패를 통과로 보고하지 않음.
+- 문서/정책: AGENTS·요구사항·세 앱 README·docs/english-audio.md 갱신. 기존 정책 수정/공개 안 함. web/android 정책 URL은 웹 도구 접근 실패로 현행 고지 일치 미확인, 토스 콘솔 정책/Cloudflare 로그 보유도 미확인. 기존 ‘기기 음성’ UI 문구는 보존 요청에 따라 유지되어 실제 MP3 방식과 정합성 검토가 공개 전 남음. `git diff --check` 0(기존LF/CRLF 안내).
+- 남은 작업: 사용자가 최종 .ait로 토스 Android 실스피커/단어·예문/400ms/.75/취소/백그라운드/망 전환 확인 후 iOS 확인. 이후 설치 PWA·A23 APK 업데이트/기록/네이티브 생명주기 확인. 전체 음성 전문 청취 및 정책 정합성 검토. **Git Add/Commit/Push·서버 변경·Cloudflare 배포·.ait 업로드·앱 설치 모두 미실행.**
+
 ## 공통 폭죽·줄바꿈 반영 Android Debug APK 재빌드 (2026-11-29)
 
 - 요청/시작: HEAD f6e6d8d015e6a8f8ca986604efabd50419590deb, main Ahead2/Behind0. 기존 E단계·폭죽·줄바꿈 미커밋 변경 모두 보존. 제품 소스/설정 수정 없이 현재 작업 트리로 재빌드, 이번 추적 파일 변경은 본 결과 기록뿐.
@@ -1546,6 +1570,7 @@
 - [x] 천자문199 易輶攸畏 기존 직접 근거 재검토·역유유외 유지로 보류 해제
 - [ ] 이미지 콘텐츠 제작 재개 (현재 사용자 요청으로 보류; 과거 '남은694개' 제작 항목 대체)
 - [x] 현재 코드 기준 단위 검사·영향 앱 타입 검사 결과 확보
+- [x] 영어 MP3 3,839개 ID·파일·해시·디코딩/분리 위치 전수 검사 및 공유 매핑
 
 ### Phase 2. Web/PWA
 
@@ -1556,19 +1581,22 @@
 - [x] PWA 우선 개발 결정
 - [x] PWA manifest·정적 캐시·사용자 갱신 기본 구현
 - [x] 브라우저 캐시·오프라인·갱신·캐시 삭제 복구 검사
+- [x] Cloudflare 영어 MP3 연결·구간 재생 및 Chromium 실MP3 표본 자동 검사
 - [ ] 실제 기기 설치·standalone·키보드·회전·갱신 확인
 
 ### Phase 3. Toss
 
 - [x] PWA 다음 개발 대상으로 확정
 - [x] Toss 전용 기본 UI·SDK·Devtools 구현 및 타입/웹 빌드/브라우저 자동 검사
-- [ ] 콘솔 appName 확정·.ait 번들 생성 및 PWA 보조 기능 적용 범위 검토
+- [x] 콘솔 appName modu-ieum 확인·.ait 번들 생성 및 현재 기능 자동 검사
+- [x] 전체 영어 MP3 연결·단어/예문 분리·재생 상태·취소 구현
 - [ ] 토스앱 기기 검증
 - [ ] 사용자 업로드·검토 요청·공개 출시 및 출시 후 검증
 
 ### Phase 4. Android
 
-- [ ] Ionic·Capacitor 구현 및 웹 빌드·sync·네이티브 빌드
+- [x] React·Vite·Capacitor 구현 및 웹 빌드·sync·Debug APK 빌드 (Ionic UI 미사용)
+- [x] 영어 MP3 연결·구간 재생 및 APK 내부 자산·서명/메타데이터 검사
 - [ ] Android 기기 검증
 - [ ] 사용자 출시
 

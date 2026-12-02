@@ -4,16 +4,7 @@ export interface RecordStorage {
   read(key: string): string | null;
   write(key: string, value: string): void | Promise<void>;
 }
-export interface SpeechEngine {
-  supported(): boolean;
-  create(text: string, rate: number): {
-    onstart: (() => void) | null;
-    onend: (() => void) | null;
-    onerror: (() => void) | null;
-    start(): void;
-    stop(): void;
-  };
-}
+export type { SpeechEngine } from '@idioms/shared/audio';
 
 // Parsing failures also block writes, so an empty fallback cannot erase unread data.
 export function createRecordAccess(storage: RecordStorage) {

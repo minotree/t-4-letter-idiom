@@ -1,3 +1,4 @@
+import { audioFixture } from './audio-browser-fixture.mjs';
 // Run Toss dev on 5174 and a dedicated headless Chromium CDP on 9223. Clears only the test origin storage.
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -69,9 +70,9 @@ async function checkKeyboardPlacement() {
 try {
   await cdp('Page.enable'); await cdp('Runtime.enable');
   await cdp('Page.bringToFront');
-  await cdp('Storage.clearDataForOrigin', {origin:'http://127.0.0.1:5174',storageTypes:'all'});
+  await cdp('Storage.clearDataForOrigin', {origin:'http://127.0.0.1:5175',storageTypes:'all'});
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'Math.random = () => 0;' });
-  await cdp('Page.navigate', {url:'http://127.0.0.1:5174/'});
+  await cdp('Page.navigate', {url:'http://127.0.0.1:5175/'});
   await until(`document.body.textContent.includes('아는 말이 이어지면,')`);
   assert.equal(await evaluate(`getComputedStyle(document.body).backgroundColor`),'rgb(245, 247, 242)');
   assert.equal(await evaluate(`getComputedStyle(document.getElementById('root')).backgroundColor`),'rgb(245, 247, 242)');
@@ -196,12 +197,12 @@ try {
   await evaluate(`(()=>{const e=document.querySelector('[aria-label="영어 학습"] input[type=search]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'abstraction');e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   await until(`document.querySelector('[aria-label="영어 학습"] .book-list h3')?.textContent==='ABSTRACTION'`);
   assert.equal(await evaluate(`Array.from(document.querySelectorAll('.english-book .example-speech button')).every(button=>button.getBoundingClientRect().height<=28 && button.getBoundingClientRect().width<=65)`),true,'compact speech buttons');
-  await evaluate(`window.__speechCalls=[]; window.__speechCancels=0; speechSynthesis.speak=u=>window.__speechCalls.push({text:u.text,rate:u.rate,lang:u.lang}); speechSynthesis.cancel=()=>window.__speechCancels++`);
+  await evaluate(audioFixture);
   await clickText('듣기');
   await until(`!!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='정지')`);
-  assert.equal(await evaluate(`window.__speechCalls.at(-1).rate`),1);
+  await until(`window.__speechCalls.at(-1)?.rate === 1`);
   await clickText('느리게');
-  assert.equal(await evaluate(`window.__speechCalls.at(-1).rate`),0.75);
+  await until(`window.__speechCalls.at(-1)?.rate === 0.75`);
   await clickText('정지');
   assert.ok(await evaluate(`window.__speechCancels >= 2`));
   await clickText('듣기');

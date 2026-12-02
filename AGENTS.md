@@ -6,13 +6,15 @@
 
 ## 1. 프로젝트 정보
 
+- 2026-12-02 영어 음성: 토스·PWA·Android가 기존 Cloudflare MP3 3,839개를 공동 사용한다. `docs/english-audio.md`의 계약·메타데이터·검사·실기기 게이트를 따른다. 영어 낱말 프로젝트와 서버는 변경하지 않는다. 자동 검사/번들 생성과 토스 Android·iOS 실제 스피커 검증을 구분하며 토스 Android 미해결 상태에서 전체 완료로 보고하지 않는다.
+
 | 항목 | 대상 프로젝트에서 작성 |
 | --- | --- |
 | 프로젝트 이름 / 패키지 scope | `four-letter-idiom` / `@idioms` (서비스 표시 이름: `모두의 이음`, 확정) |
 | 서비스 목표·핵심 사용자 흐름 | 남녀노소 재미있게 한자성어 학습. 성어 제시 → 한 글자 선택 → 해당 한자가 포함된 성어 퀴즈 → 정답 성어에서 다음 글자 선택. 세션 최대 한자 7문제·영어 7문제. 상세 규칙은 `docs/requirements.md` 참고 |
 | 보고 언어 | 한국어 |
 | 지원 플랫폼·개발 순서 | PWA → Toss → Android → iOS |
-| 현재 구현·배포 상태 | Web/PWA: 한자성어·천자문 통합 915개 및 영어 3839개(특급500개 추가) 연결 학습·로컬 이력·오프라인·갱신 구현 및 로컬 브라우저 검사. 천자문 출제 보류 없음. 실제 설치·기기 검증 대기. Toss: 독립 React18·SDK3.9.0·TDS2.5.1·PWA 기준 UI 및 로컬 자동 검사, 콘솔 appName·.ait·토스 기기 검증 대기. Mobile: 준비 README만 존재. 공개 배포 없음 |
+| 현재 구현·배포 상태 | Web/PWA: 한자915개·영어3839개 연결 학습·로컬 이력·오프라인·갱신 및 브라우저 검사. Toss: React18·SDK3.9.0·TDS2.5.1, appName modu-ieum·.ait 생성·자동 검사. Android: React·Vite·Capacitor8.6.3, sync·Debug APK 빌드·서명/자산 검사. 세 플랫폼 영어는 기존 Cloudflare MP3 공동 사용 구현·자동 검사까지 완료. 토스 Android/iOS·설치 PWA·A23 실제 음성 검증은 대기, 전체 음성 작업 완료로 판정하지 않음 |
 | 백엔드·인증·호스팅 | Web/PWA는 Vercel 배포 설정 준비, 실제 배포·도메인 연결 대기. 백엔드·로그인·동기화는 보류하며 필요해지면 사용자에게 알린다 |
 | Node / pnpm | engines: Node24.x, pnpm >=10 <11. packageManager: pnpm@10.34.7. Vercel·로컬의 Node 주 버전 통일. Node의 기본 TypeScript 직접 실행 사용. 로컬 확인(2026-10-24): Node v24.22.0 / pnpm10.34.7 |
 | 업로드·검토 요청·출시 담당 | 사용자가 승인 및 출시 작업 수행. 에이전트는 구현·설정·검사·인수인계까지 준비하고 사용자 실행 시점과 절차를 안내. 별도 명시적 위임 전 업로드·배포·검토 요청·출시를 대신 실행하지 않는다 |
@@ -210,7 +212,7 @@ pnpm.cmd --filter @idioms/web build
 git diff --check
 ```
 
-브라우저/PWA 검사는 `node scripts/check-browser.mjs`로 실행하며 전용 CDP와 preview 준비가 필요하다(`apps/web/README.md` 참고). lint·Toss 번들·Capacitor sync/네이티브 빌드 명령은 아직 등록되지 않았다. 현재 폴더는 `.git`이 없어 Git 검사를 수행할 수 없다(2026-10-23 확인).
+브라우저/PWA 검사는 `node scripts/check-browser.mjs`로 실행하며 전용 CDP와 preview 준비가 필요하다(`apps/web/README.md` 참고). Toss 번들·Capacitor sync/Android Debug 빌드·영어 MP3 검사는 `docs/english-audio.md` 및 플랫폼 README의 실제 명령을 따른다. lint 명령은 미등록이다. 현재 Git 저장소는 `main` / `origin`을 사용한다(2026-12-02 확인); 과거 Git 저장소 없음 기록은 당시 상태다.
 
 명령마다 통과·실패·미실행과 사유를 기록한다. 같은 코드에서 통과한 검사를 이유 없이 반복하지 않는다. 브라우저·렌더링 테스트를 실제 Android/iOS·토스 검증으로 바꾸어 표현하지 않는다.
 
@@ -275,8 +277,9 @@ git diff --check
 | 구조·의존성 | `README.md`, `package.json`, `pnpm-workspace.yaml` (별도 구조 문서 미작성) |
 | 진행·검증 기록 | `progress.md` (필수) |
 | Web/PWA 운영 | `apps/web/README.md` (로컬 실행·캐시·검증), `docs/deploy-vercel.md` (Vercel 설정·배포 인수인계, 실제 배포 대기) |
-| Android/iOS 설정·서명·검증 | `apps/mobile/README.md` (준비 안내만 존재) |
-| Toss 등록·SDK·광고·출시 | `apps/toss/README.md` (준비 안내), `toss-miniapp-deployment-lessons.md` (참고 자료, 본 앱 적용 여부 별도 확인) |
+| Android/iOS 설정·서명·검증 | `apps/mobile/README.md` (Android Debug 빌드·서명·검사, 기기 검증 대기; iOS 별도 미구현) |
+| Toss 등록·SDK·광고·출시 | `apps/toss/README.md` (SDK·광고·.ait 생성·기기 검증 대기), `toss-miniapp-deployment-lessons.md` (참고 자료, 본 앱 적용 여부 별도 확인) |
+| 세 플랫폼 영어 음성 | `docs/english-audio.md` (자산·계약·검사·기기 인수 게이트) |
 | 서버·DB·인증·운영 변경 | 미작성·선택 보류 |
 
 ## 12. 규칙의 적용

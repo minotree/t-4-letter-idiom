@@ -1,36 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { speech } from '../../../apps/web/src/platform/speech.ts';
 
-test('web speech preserves local English voice priority, rate, events and cancellation', () => {
-  const oldWindow = globalThis.window;
-  const oldUtterance = globalThis.SpeechSynthesisUtterance;
-  let utterance; let stopped = 0;
-  const local = { lang: 'en-US', localService: true };
-  globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-  globalThis.window = { SpeechSynthesisUtterance, speechSynthesis: {
-    getVoices: () => [{ lang: 'ko-KR', localService: true }, { lang: 'en-US', localService: false }, local],
-    speak: value => { utterance = value; }, cancel: () => stopped++,
-  } };
+test('three hosts allocate no media at import and check capability on demand', async () => {
+  const names = ['window', 'document', 'Audio', 'AudioContext'];
+  const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+  let created = 0;
+  globalThis.window = { addEventListener() {} };
+  globalThis.document = { addEventListener() {} };
+  globalThis.Audio = class { constructor() { created++; } };
+  globalThis.AudioContext = class { constructor() { created++; } };
   try {
-    assert(speech.supported());
-    const handle = speech.create('Example', 0.75);
-    const events = [];
-    handle.onstart = () => events.push('start');
-    handle.onend = () => events.push('end');
-    handle.onerror = () => events.push('error');
-    handle.start();
-    assert.equal(utterance.text, 'Example');
-    assert.equal(utterance.lang, 'en-US');
-    assert.equal(utterance.rate, 0.75);
-    assert.equal(utterance.voice, local);
-    utterance.onstart(); utterance.onend(); utterance.onerror(); handle.stop();
-    assert.deepEqual(events, ['start', 'end', 'error']); assert.equal(stopped, 1);
-    window.speechSynthesis.getVoices = () => [];
-    const fallback = speech.create('Fallback', 1); fallback.start();
-    assert.equal(utterance.lang, 'en-US'); assert.equal(utterance.rate, 1);
+    const modules = await Promise.all([
+      import('../../../apps/web/src/platform/speech.ts'),
+      import('../../../apps/toss/src/platform/speech.ts'),
+      import('../../../apps/mobile/src/platform/speech.ts'),
+    ]);
+    assert.equal(created, 0);
+    for (const { speech } of modules) {
+      assert.equal(speech.supported(), true);
+      const handle = speech.create('YOU', 1, { id: 'english:you', part: 'word' });
+      assert.equal(typeof handle.start, 'function'); handle.stop();
+    }
+    assert.equal(created, 0);
+    delete globalThis.AudioContext;
+    assert.ok(modules.every(module => !module.speech.supported()));
   } finally {
-    if (oldWindow === undefined) delete globalThis.window; else globalThis.window = oldWindow;
-    if (oldUtterance === undefined) delete globalThis.SpeechSynthesisUtterance; else globalThis.SpeechSynthesisUtterance = oldUtterance;
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor); else delete globalThis[name];
+    }
   }
 });

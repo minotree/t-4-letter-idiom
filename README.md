@@ -5,6 +5,7 @@
 한자 선택 → 후보의 한자·뜻 읽기 → 한글 독음 입력 → 정답 성어에서 다음 연결 순서로 학습합니다.
 프로덕션 빌드에서 최초 온라인 준비 후 텍스트 학습을 오프라인으로 진행할 수 있습니다.
 자세한 지원 범위와 검증 한계는 [웹 운영 안내](apps/web/README.md)를 참고합니다.
+영어 음성은 토스·PWA·Android에서 기존 Cloudflare MP3 3,839개를 공동 사용합니다. 요청한 파일만 내려받으며 [음성 구현·검증 안내](docs/english-audio.md)에 계약·캐시·실기기 대기 항목을 기록합니다. 토스 Android 실제 음성이 확인되기 전에는 통합 작업 완료로 판정하지 않습니다.
 CSV 검증과 이미지 자동 생성 엔진은 구현되어 있으며, 실제 API 호출은 기본 설정에서 차단됩니다.
 
 ## 프로젝트 구조
@@ -12,10 +13,11 @@ CSV 검증과 이미지 자동 생성 엔진은 구현되어 있으며, 실제 A
 ```text
 apps/
   web/                     React + TypeScript + Vite 초기 앱
-  mobile/                  Ionic + React + Vite + Capacitor 준비 폴더
-  toss/                    TDS + React + Vite 토스 미니앱 준비 폴더
+  mobile/                  React + Vite + Capacitor Android 앱
+  toss/                    TDS + React + Vite 토스 미니앱
 packages/
   shared/                  공통 타입 및 데이터 모델 패키지
+  learning-app/            PWA·Android 공통 학습 화면 및 플랫폼 계약
 tools/
   image-generator/         CSV 검증 및 4컷 만화 생성 엔진
 data/                      원본 CSV 및 제작 관리 데이터
@@ -47,8 +49,8 @@ pnpm preview
 
 빌드 결과는 `apps/web/dist/`에 생성됩니다.
 Vercel 배포 설정은 루트 `vercel.json`, 사용자 연결·설정 절차는 [Vercel 배포 안내](docs/deploy-vercel.md)를 참고합니다. Git 작업과 실제 배포는 사용자가 진행합니다.
-모바일 및 토스 앱은 README만 존재하며 패키지 설치와 실행 설정은 보류했습니다.
-공통 패키지 `@idioms/shared`는 순수 TypeScript 데이터 검증·후보 선정·답안 판정을 제공합니다.
+모바일과 토스 앱은 구현·자동 검사 및 로컬 APK/.ait 생성까지 준비했습니다. 실제 기기 검증·업로드·출시는 별도입니다. 각 플랫폼 README를 참고합니다.
+공통 패키지 `@idioms/shared`는 데이터 검증·후보 선정·답안 판정과 영어 음성 계약·매핑·주입형 재생 엔진을 제공합니다. 브라우저 객체와 생명주기는 각 앱이 연결합니다.
 학습 기준 데이터는 루트 `sajaseongeo_image_working.csv`입니다. 시작·빌드·타입 검사 전에 필요한 필드만 JSON으로 추출하며 제작 관리 메모는 번들에 넣지 않습니다.
 요구사항은 [기획 문서](docs/requirements.md), 검증 결과는 [진행 기록](progress.md)에서 관리합니다.
 

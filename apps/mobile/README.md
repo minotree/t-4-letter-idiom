@@ -1,5 +1,7 @@
 # 모두의 이음 Android (E단계)
 
+2026-12-02: 영어 Web Speech를 Cloudflare MP3 전체3,839개·공유 매핑으로 교체했다. onPause/onResume가 진행 중 음성과400ms 대기를 중단하며 자동 재개하지 않는다. 기존 APK 해시 검증/백업 후 sync·Debug 빌드·서명/메타데이터/내부 자산 검사를 통과했다. A23 실제 설치·소리·기록 보존은 미검증이다. `../../docs/english-audio.md` 참조. 아래 Web Speech 임시 구현 설명은 변경 전 이력이다.
+
 광고 없는 React + Vite + Capacitor Debug 앱이다. `@idioms/learning-app`의 `createLearningApp(options)` 및 CSS를 직접 사용하며 화면·학습 코드를 복제하지 않는다. Ionic UI를 사용하지 않는다. 앱 이름은 `모두의 이음`, applicationId/namespace는 `com.mnuappstudio.idiom`이다.
 
 ## 확정 버전
