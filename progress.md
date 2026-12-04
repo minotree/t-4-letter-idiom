@@ -1,5 +1,73 @@
 # 사자성어 학습 구현 진행표
 
+## PWA·Android 영어 철자 가로 스크롤 적용 (2026-12-04)
+
+- 요청/변경: 직전 확인 결과에 따라 PWA·Android 영어 철자 영역을 토스처럼 좌우 스크롤하도록 변경. `packages/learning-app/src/styles.css`에 `.english-learning .characters` 전용 grid/열 최소52px/overflow-x:auto 규칙1개 추가. 기존 한자 영역·토스·버튼 이벤트·학습 규칙은 수정하지 않음. 기존 미커밋 변경 보존.
+- 검증: `pnpm.cmd --filter @idioms/web build`, `pnpm.cmd --filter @idioms/mobile build` 각각0(TypeScript 포함, 기존500KB 청크 경고 유지). 전용 CDP9223·Vite 개발 서버에서 `node tmp/spelling-check/check.mjs`0: PWA/Android 웹/토스 ×320/390/493px ×12/20개 버튼18조합. 결과 JSON을 Node assert로 확인하여 전부 overflow-x:auto·버튼52px 이상·한 줄 유지·scrollLeft 증가·마지막 버튼 도달·페이지 가로 넘침 없음 통과. `git diff --check`0(기존 LF/CRLF 안내).
+- 적용/남은 작업: 로컬 소스·웹 빌드까지 반영. Capacitor sync·APK 재생성·설치·실기기 터치·설치 PWA·토스 앱 검증은 미실행. Android 설치본에 반영하려면 후속 sync/APK 빌드·업데이트 필요. 배포·업로드·커밋/푸시 없음. 아래 직전 확인 기록의 스크롤 미지원 결과는 이번 수정 전 상태임.
+
+## 영어 철자 선택 영역의 플랫폼별 스크롤 확인 (2026-12-04)
+
+- 요청: 긴 영어 단어의 철자 선택 영역이 PWA·토스·Android에서 스크롤되는지 확인. 기존 미커밋 변경을 보존하고 제품 코드는 수정하지 않음.
+- 코드: 토스 `apps/toss/src/styles.css:37`은 grid 최소 열 너비52px/overflow-x:auto. PWA·Android는 각 main.tsx에서 공통 learning-app 스타일을 사용하며 `.characters`는 flex, 버튼 flex:1/min-width:0으로 너비가 줄어드는 구조이고 가로 스크롤 설정 없음.
+- 검사: 전용 headless Chrome CDP9223 및 현재 소스 Vite 개발 서버4173/4174/5175에서 `node tmp/spelling-check/check.mjs` 최종 종료0. 실제 영어 화면의 버튼을 복제한 12개/20개 배치 fixture ×320/390/493px ×3플랫폼18조합 측정. 결과 `tmp/spelling-check/results.json`. 토스는 버튼52px 유지·scrollLeft 증가·마지막 버튼 도달·페이지 가로 넘침 없음. PWA/Android 웹 화면은 scrollLeft0, 390px/12개에서 버튼 약20.25px로 축소. 20개 스트레스 조건에서는320/390px에서 마지막 버튼이 영역 밖으로 나감(현재 데이터의 최장 표기는12자이며20개는 스트레스 조건). 초기 검사에서 숨겨진 한자 영역이 선택되어0px로 측정된 결과는 폐기하고 영어 영역 선택자로 수정 후 재검사함.
+- 범위/미검증: 현재 로컬 소스의 브라우저 렌더링 확인이며 설치 PWA·토스 앱·Android WebView의 터치/스크롤바 표시 검증 아님. `adb devices` 권한 확장 후 정상 실행했으나 연결 기기 없음. 최초 sandbox ADB는 홈 디렉터리 권한 오류. 빌드·APK/.ait 생성·설치·업로드·배포·커밋/푸시 미실행. 기존 사용자 변경은 유지. 가로 스크롤을 세 플랫폼에 맞추는 수정은 이번 확인 요청에 포함하지 않음.
+
+## Android 개인정보 보호 옵션을 앱 정보 내부로 이동 (2026-12-04)
+
+- 요청/시작: 기존 UMP 처리를 유지하면서 영어 낱말 앱의 설정 진입 방식처럼 앱 정보 안에 개인정보 선택 변경 UI를 연결하도록 승인받음. 사용자 실기기 보고: Galaxy A23에서 직전 등록 순서 수정 뒤 테스트 배너 정상 표시·광고 요청 정상 작동, 앱 정보에는 옵션 버튼이 없었음. 이는 이전 APK의 사용자 확인이며 이번 UI/실제 옵션 양식 확인과 구분한다. 작업 전 `git status --short`로 기존 미커밋 변경/스테이징 없음 확인,987개 파일 시작 해시·상태와 기존 APK를 tmp/privacy-options-ui에 보관.
+- 변경: 공통 learning-app content/App에 선택적 appInfoContent 슬롯 추가. mobile main만 AndroidPrivacyOptions를 전달. AdsControls에서 옵션 UI를 분리하여 홈의 앱 정보 안에 ‘광고 개인정보 설정’/‘개인정보 선택 변경’/‘광고 개인정보 보호 선택을 확인하거나 변경할 수 있습니다.’를 REQUIRED일 때만 표시. NOT_REQUIRED/UNKNOWN은 항목 전체 숨김. ads.css에 해당 항목 스타일만 추가하며 기존 배너 여백·위치는 유지. 초기화/화면 밖 오류 안내는 기존 AdsControls에서 계속 담당한다.
+- UMP: controller의 기존 동의 조회를 작은 readConsentInfo 함수로 감싸 성공 시 `[Android ads consent]` JSON에 privacyOptionsRequirementStatus/canRequestAds만 기록. 초기 조회와 개인정보 양식 종료 후 재조회 모두 적용. 기존 stage/message/code 오류 로그·광고 허용 판정·양식 호출/음성 중단·재조회·중복 방지·광고 실패 시 학습 계속·배너/전면 조건·초기화 순서 변경 없음. AdMob8.5.1/Capacitor8.6.3 유지, 낱말 앱7.2.0 코드 복사·새 패키지 설치 없음.
+- 타입/회귀: `pnpm.cmd typecheck`0. `node --test apps/mobile/test/*.test.mjs packages/learning-app/test/*.test.mjs`21개0(광고15/공통6, 조회 성공 로그·양식 뒤 상태 갱신 추가). `pnpm.cmd test`26개0(기존 MP3/학습/콘텐츠 포함). 총47개 통과, 오류 모사의 경고는 예상 결과다.
+- 플랫폼 빌드: `pnpm.cmd --filter @idioms/web build`, `pnpm.cmd --filter @idioms/toss build`, `pnpm.cmd --filter @idioms/mobile build` 각0(TypeScript 포함·기존500KB 청크 경고 유지). Toss는 일반 웹 빌드만 수행하고 .ait는 생성하지 않음. PWA/Toss 앱 소스·데이터는 작업 시작 해시와 동일.
+- UI 검사: `node scripts/check-android-ads-browser.mjs` 최종0. production4180/CDP9223에서 네이티브 브리지·음성 모사: 앱 정보 내부 단일 버튼·문구·44px 터치 영역, REQUIRED 표시 및 NOT_REQUIRED/UNKNOWN 숨김, 양식→재조회→항목 숨김, mobile-web/PWA4173/Toss5175 비노출, 기존 배너/전면/음성 회귀 확인. 스크린샷 tmp/privacy-options-ui/required.png 시각 확인. 실제 기기 스피커·양식 결과 검증은 아님. 초기 다른 플랫폼 전환 검사에서 캐시/SW 영향으로 app-info 대기 실패, 전용 검사에 SW 우회/캐시 비활성화를 추가한 뒤 통과. 실제 PWA 캐시 정책은 변경하지 않음.
+- Android: `pnpm.cmd --filter @idioms/mobile exec cap sync android`는 sandbox uv_os_get_passwd ENOMEM으로 최초 실패, 권한 확장 동일 명령0. JDK21 `gradlew.bat "-Dorg.gradle.java.home=$env:JAVA_HOME" --no-daemon --console=plain :app:assembleDebug`0/BUILD SUCCESSFUL in10s. 로그 tmp/privacy-options-ui/build.log. 기존 flatDir 등 경고 유지.
+- 최종 APK: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`, **17,332,695 bytes**, SHA256 `9d6f22df9f38cc3390e88437755e6a08b9f3a0b94d8ea85299b598c96e28d808`. 기존 APK와 aapt package/name/version/min/target 및 apksigner 서명 동일: com.mnuappstudio.idiom/모두의 이음/versionCode1/versionName1.0/min24/target36. APK dist 바이트 일치·개인정보 UI/양식 호출/성공·오류 진단 코드 포함 확인. 결과 tmp/privacy-options-ui/apk-check.json.
+- 보존/문서: 이번 변경은 지정6개 소스·관련 회귀2개·mobile README/광고 구현 검토/progress3개뿐. 이전 미커밋 변경과 학습/음성/저장/아이콘/네이티브 등록·광고ID·package/lockfile·그 외 시작 파일 해시 동일. 기존 공개 개인정보처리방침·콘솔 설정은 변경하지 않음. `git diff --check`0(LF/CRLF 안내), 스테이징 없음. Git Add/Commit/Push·배포·업로드·기기 설치 미실행.
+- 남은 확인: 새 APK에서 A23 홈→앱 정보의 표시 위치, 실제 UMP REQUIRED 조건·옵션 양식 종료 후 상태 변경/광고 재개·음성 자동 재개 없음 확인. NOT_REQUIRED라면 항목이 숨는 것이 의도이며 성공 로그의 실제 값을 함께 확인한다. 이전 배너 성공을 신규 개인정보 양식 검증 완료로 확대하지 않음. 아래 APK는 이번 UI 이동 전 산출물이다.
+
+## Android UMP 초기화 등록 순서·오류 진단 최소 보정 (2026-12-03)
+
+- 요청/시작: Galaxy A23에서 AdMob 리스너6개 등록 뒤 UMP 호출 로그 없이 동의 확인 실패 안내가 표시된 사용자 보고. 이전 읽기 전용 조사에서 찾은 AdsConfiguration 지연 등록을 수정하도록 승인받음. 작업 전 `git status --short`로 기존 음성/AdMob/아이콘/문서의 미커밋 변경과 스테이징 없음 확인. 기존987개 파일 해시·상태 및 수정 대상 원본·기존 APK를 `tmp/ump-init-fix/`에 보관. 앞 작업의 변경을 복원/덮어쓰기하지 않음.
+- 최소 수정: `MainActivity.java`에서 registerPlugin을 super.onCreate 이전으로 이동. `ads/index.ts`의 설정 조회를 선택적 configure 단계로 분리하고 `ads/controller.ts`에서 listeners→configuration→consent-info→필요한 consent-form→허용 시 sdk-initialize/ads-request를 구분. 실패 시 원시 stage/message/code만 JSON 문자열로 경고에 기록하여 Error의 비열거 message도 보존하고 객체 전체 출력은 피함. 기존 안내·동의 전 요청 차단·실패 시 학습 계속·배너 위치·전면 조건/8초 제한 유지.
+- 재시도 검토: 새 자동 재시도/버튼/재시도 루프는 추가하지 않음. 같은 앱 실행의 initialize는 성공/실패 모두 기존 단일 Promise를 재사용하여 StrictMode나 반복 호출에서 리스너/설정/UMP/광고 요청을 중복하지 않음. 앱 완전 종료·재실행으로 새 초기화를 수행. 기존 개인정보 옵션 경로는 유지. 기존 학습/음성/저장/아이콘 및 PWA/Toss 파일 변경 없음.
+- 검사: `pnpm.cmd --filter @idioms/mobile typecheck`0. `node --test apps/mobile/test/*.test.mjs packages/learning-app/test/*.test.mjs`20개0(광고14개+공통6개): 등록 순서, 설정→UMP→양식→SDK 순서,5단계 실패별 message/code, 실패 후 반복 호출 시 중복 네이티브 요청 없음 포함. `pnpm.cmd test`26개0(영어MP3/데이터/학습 규칙 회귀). 총46개. 오류 모사에서 출력된 consent-info/offline·consent-form/form 경고는 예상 결과이며 검사 실패 아님.
+- 빌드: `pnpm.cmd --filter @idioms/mobile build`0(TypeScript 포함·기존500KB 청크 경고). `pnpm.cmd --filter @idioms/mobile exec cap sync android`는 sandbox uv_os_get_passwd ENOMEM으로 최초 실패, 도구 권한 확장 동일 명령0. JDK21 `gradlew.bat "-Dorg.gradle.java.home=$env:JAVA_HOME" --no-daemon --console=plain :app:assembleDebug`0/BUILD SUCCESSFUL in11s. 로그 tmp/ump-init-fix/build.log. 기존 flatDir 등 빌드 경고 유지, Gradle·버전·서명 설정 변경 없음.
+- 산출물: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`, **17,332,385 bytes**, SHA256 `4e960c7425b7717ed6910c3f07522b70dc60c87236c408afac1cf7a761c1fc50`. 기존 APK 대비 apksigner 서명·aapt package/name/version/min/target 동일: com.mnuappstudio.idiom/모두의 이음/versionCode1/versionName1.0/min24/target36. APK의 dist 바이트 일치와 단계별 오류 진단 코드 포함 확인. javap 컴파일 바이트코드에서 registerPlugin이 BridgeActivity.onCreate보다 앞섬을 확인. 결과 tmp/ump-init-fix/apk-check.json 및 MainActivity-bytecode.txt.
+- diff/문서: 시작 스냅샷 대비 이번 수정은 MainActivity·ads/controller·ads/index·광고 회귀 테스트4개와 mobile README/progress2개뿐. PWA/Toss·공통 학습/음성·저장·데이터·아이콘·패키지/lockfile·그 외 이전 변경 해시 동일. 최종 `git diff --check`0(LF/CRLF 안내), 스테이징 없음. 새 의존성/광고 정책/배포 변경 없음.
+- 남은 확인: 새 APK에서 A23 실제 Configuration.getConfig→AdMob.requestConsentInfo 및 UMP 결과·필요한 양식/선택권 확인. 실패 시 새 JSON 경고의 stage/message/code로 단계 구분. 이번에는 기기 설치·실제 UMP 요청·광고/스피커 기기 검증을 실행하지 않았으므로 실기기 해결 완료로 보고하지 않음. Git Add/Commit/Push·배포·토스 빌드/업로드 미실행. 아래 AdMob 최초 도입 산출물은 이번 보정 전 APK다.
+
+## Android AdMob·UMP 도입·아이콘12% 확대 (2026-12-03)
+
+- 요청/시작: Android에 토스 실제 광고 정책을 대응하고 직전 브랜드 아이콘의 내부 그림 확대. HEAD `394b70bd73d14af38dd071a62a1ed569c23c4be6`, 시작 시 앞 작업 미커밋26개(아이콘15개·음성/검사/문서 포함), 스테이징 없음. `tmp/word-audio-icons/before-admob.patch`에 설치 전 tracked diff, `tmp/admob-baseline/files/`에 기존 파일, hashes.json에 PWA·토스39개 파일 및 기존 변경 해시를 보관. 기존 APK5,436,776 bytes/SHA256 `32ab0075634dd0797acd93ba600522e34d972df246817218197a9b28b77d6bb5`를 `tmp/admob-baseline/app-debug-before.apk`에 보관. 해시 스냅샷 시점에는 설치로 mobile package/lock2개가 추가되어 총28개였음을 구분한다. 대량 자료 조사 없이 결정적 코드/자산 검사를 수행했고 외부 LLM 분담 없음.
+- 조사/의존성: 토스 App/BottomBanner/interstitial/useInterstitial 실제 조건을 읽기 전용 대조. 지정 `@capacitor-community/admob`8.5.1(MIT, Capacitor^8.0.0, Node>=22) 설치. lock77행 추가만 있으며 mobile importer와 신규 전이 의존성만 변경. 앱별 React/다른 importer 유지. 실제 설치 선언·Android 소스 및 Google 공식 UMP/테스트/데이터 공개 안내 확인. Gradle에서 GMA25.4.0/UMP4.0.0/native UI engine1.2.0으로 해석. SDK 직접 중복 선언 없음.
+- 구현 파일: `apps/mobile/src/ads/{controller.ts,index.ts,AdsControls.tsx,ads.css}`에 동의/단일 초기화·화면별 배너·전면 상태 전이·개인정보 선택 버튼. mobile content/main에서만 주입. 공통 learning-app의 `useLearningAds.ts`/content/index 및 App/EnglishLearning에 선택적 계약·화면 알림·확정된 재시작 연결 추가. 어댑터 없는 PWA는 기존 동작 유지. 토스/PWA 앱 파일 변경 없음.
+- 광고: 배너는 홈·한자/영어 단어장만, 네이티브 하단 메뉴 위 margin·실제 배너 높이 여백, 실패/퀴즈에서는 제거/0높이. 퀴즈 활성화 때 전면 준비, 완료/후보 소진 뒤 새 이음 또는 진행 중 재시작 확정만 표시 시도. 미준비/로드 실패는 학습 계속, 준비/표시 시작8초 제한, 표시/노출 후에는 종료/오류만 학습 재개, 중복 표시 방지, 종료 후 다음 준비. 임의 카운터/빈도 제한 없음. 광고 앞 음성 중단.
+- UMP: 앱 시작 동의 업데이트/필요한 양식 뒤 canRequestAds가 true일 때만 SDK 초기화·요청. StrictMode 재진입도 단일 Promise/리스너·초기화. 유효 상태에 양식 중복 표시 없음, 동의 불가/실패면 광고 없이 학습. 옵션 필요 시 앱 하단 버튼, 선택 동안 중단하고 정보 재확인 후 재허용 여부 결정. 동의 정보 확인 중 옵션 양식 중복 실행 방지.
+- 네이티브 설정: `AdsConfiguration.java`/MainActivity 등록, Android main/debug `values/admob.xml`에 운영/Google 공식 테스트3종 ID 분리. 앱 Manifest는 리소스 참조와 DELAY_APP_MEASUREMENT_INIT 사용. 실제 APK debuggable 플래그로 테스트 여부를 전달하며 Vite production 여부에 의존하지 않음. 기존 app/build.gradle·variables.gradle·서명 설정은 변경하지 않음. Capacitor 생성 Gradle2개는 플러그인 프로젝트 연결만 갱신. Debug에는 운영 광고 ID 없음, Release 병합 리소스·Manifest는 발급된3종 ID 확인. Release APK/AAB는 생성하지 않음.
+- 아이콘: 기존 `scripts/prepare-android-icons.ps1`을12% 확대·원형/Adaptive clipping으로 확장. mipmap5밀도×일반/원형/전경15개 재생성. 기존 원본·흰 배경·Adaptive XML2개 유지. `scripts/check-android-icons.py`에서66dp 안전 원·알파·실제 그림 확대 비율·APK RGBA 픽셀 일치 및915/3839개 ID·dist 일치 확인. xxxhdpi 원형 시각 확인. 실제 런처 마스킹은 미검증.
+- 타입/회귀: `pnpm.cmd --filter @idioms/mobile typecheck`, `pnpm.cmd --filter @idioms/learning-app typecheck`, `pnpm.cmd --filter @idioms/web typecheck` 각0. 최종 mobile build의 TypeScript도0. `pnpm.cmd test`26개0(기존 MP3 매핑/분리/취소 포함), `node --test packages/learning-app/test/*.test.mjs apps/mobile/test/*.test.mjs` 초기15개0 후 광고2개 추가로 `node --test apps/mobile/test/ads.test.mjs` 최종11개0. 공통6개+광고11개+공유26개 총43개 범위 통과.
+- UI/광고 회귀: `node scripts/check-android-ads-browser.mjs`0. production mobile4180/CDP9223에서 네이티브 브리지/음성 모사: UMP1회→init1회, 홈/양쪽 단어장 배너·퀴즈 준비만, 재시작 확인/취소/확정/종료, 실패 영역 접힘, 단어1배/기존 느리게, 개인정보 옵션, 테스트 요청 ID,390px 검사. 실제 네트워크 광고·스피커·기기 WebView 검증 아님. 전면8초/중복/오류/거부는 제어기 fake timer 회귀로 확인.
+- 빌드: `pnpm.cmd --filter @idioms/mobile build`0(기존500KB 청크 경고), `pnpm.cmd --filter @idioms/mobile exec cap sync android` 최종0(AdMob8.5.1 1개 플러그인), JDK21 `gradlew.bat "-Dorg.gradle.java.home=$env:JAVA_HOME" --no-daemon --console=plain :app:assembleDebug :app:processReleaseMainManifest :app:mergeReleaseResources :app:dependencies --configuration debugRuntimeClasspath` 최종0/BUILD SUCCESSFUL in10s. 로그 `tmp/admob-build.log`. 기존 flatDir/SDK XML 및 플러그인 deprecated API·libnative_ui_png.so strip 불가 경고를 확인(최종 incremental 로그에는 일부 경고 재출력 없음).
+- 최종 APK: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`, **17,332,208 bytes**, SHA256 `ce2f5135c6b366e1b9765c7f1904aefc9c1aa7410ea0c1e4fb29801d7ae636ee`. `python -X utf8 scripts/check-android-icons.py`, `python -X utf8 scripts/check-android-admob.py` 각0. 앱 이름 모두의 이음/package com.mnuappstudio.idiom/versionCode1/versionName1.0/min24/target36 및 기존 서명 유지. Debug APK 테스트3종 ID·Manifest 참조·플러그인 포함·운영 ID 미포함, Release 병합 운영3종 ID 검사. 결과 tmp/word-audio-icons/apk-check.json 및 tmp/admob-baseline/admob-check.json.
+- 보존/문서: 기존 미커밋 음성 구현·데이터·저장 형식·광고와 무관한 문서 변경 유지. 이전 영어 화면에는 승인된 광고 연결만 더했고 아이콘/생성/검사기는 이번 확대 요청대로 확장. PWA/Toss39개 시작 해시 동일, data/shared diff 없음, 기존 app Gradle/서명 설정 동일. Android README·별도 `docs/android-admob-review.md`에 결과·운영자 확인을 기록. 정책 원문/기존 공개 문서는 임의 수정하지 않음. 최종 `git diff --check`0(LF/CRLF 안내), 스테이징 없음.
+- 초기 실패/복구: sandbox npm 조회 지연→권한 확장 조회/설치0, sync uv_os_get_passwd→같은 승인 명령0. 이벤트 overload 타입→설치 선언의 배너/전면 이벤트별 연결 후0. 초기 회귀가 불필요한 remove 호출 발견→배너가 있을 때만 제거하도록 수정 후0. Java BuildConfig 미생성→기존 Gradle을 건드리지 않고 ApplicationInfo.FLAG_DEBUGGABLE 사용, 최종0. 빌드 로그 상대 경로 오류로 명령 미실행→workspace tmp 경로 수정 후0. 브리지 모사 검사 선택자의 :first-child 오류→실제 첫 버튼 선택자로 수정 후0. 실패는 통과로 계산하지 않음.
+- 개인정보/남은 작업: 정책 URL 본문 접근 실패·AdMob/Play 콘솔 접근 없음. 광고 식별자/공유 정보/맞춤형 광고·UMP 선택권·한국어 고지·연령/가족 정책·데이터 보안/광고 포함 신고·app-ads.txt/앱 검토/게재 상태를 운영자가 확인해야 함. 현재 GMA25.4.0과 최신 공개 안내25.5.0 차이도 명시. 정책 원문 수정·콘솔 변경 없음. ADB 기기1대 연결 확인(기기 ID는 문서에 기록하지 않음), 이번 범위는 APK 생성까지이므로 설치·테스트 기기 해시 등록·실제 Test Ad/UMP 양식/철회·스피커·런처·기록 보존 미검증. 에뮬레이터 자동 테스트/로컬 Debug 해시 배열 경로만 준비. 기존 토스 음성 기기 게이트도 유지.
+- 금지 작업: Git Add/Commit/Push·Cloudflare 배포·토스 빌드/수정/업로드/검토·Play 제출·운영 광고 클릭 모두 미실행. 아래 앞 작업의 APK 해시는 이번 AdMob 도입 전 산출물이며 현재 APK는 위 값을 따른다.
+
+## PWA·Android 단어 듣기·Android 브랜드 아이콘 (2026-12-03)
+
+- 요청/시작: PWA·Android 퀴즈 제목 옆 단어 듣기 추가 및 Android 아이콘 통일. HEAD `394b70bd73d14af38dd071a62a1ed569c23c4be6`, 시작 `git status --short` 빈 결과·스테이징 없음. 기존 APK5,436,776 bytes/SHA256 `e5d50a7acda7cedd7146f8325c08d6acce1c7ef8ba5b76e31dd8fbeab60734c9`를 `tmp/word-audio-icons/app-debug-before.apk`에 보관. 단순 구현·결정적 자산 검사 범위로 외부 LLM 분담 없음.
+- 구현: `packages/learning-app/src/EnglishLearning.tsx` 제목 옆1배속 단어 아이콘, active 변경 시 중단. `useExampleSpeech.ts`의 구간 접미사를 토스와 같은 실제 ID/part로 변환. `styles.css` 제목 배치·44px 버튼. 기존 예문 단어→400ms→예문/느리게/정지는 유지. 토스 독립 화면·훅·어댑터는 변경하지 않음.
+- 아이콘: `scripts/prepare-android-icons.ps1` 추가, `assets/app-icon.PNG`를 사용해 mipmap-mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi의 일반·원형·Adaptive 전경15개 교체. 기존 Adaptive XML2개와 흰 배경 재사용. 원형 투명 모서리·Adaptive66dp 안전 원 확보. 원본/PWA 생성 스크립트·PWA 아이콘은 유지. 일반/원형 시각 확인 및 픽셀·알파 검사. 스플래시는 기존 자산 유지.
+- 검사: `pnpm.cmd typecheck`0, `pnpm.cmd test`26개0, `node --test packages/learning-app/test/*.test.mjs`6개0. 훅 보완 후 learning-app 타입/6개 회귀 및 web/mobile 빌드의 TypeScript 재확인0. `pnpm.cmd --filter @idioms/web build`, `pnpm.cmd --filter @idioms/mobile build`, `pnpm.cmd --filter @idioms/toss build` 각0(기존500KB 청크 경고). .ait 생성은 요청 범위에 없는 일반 토스 빌드와 구분하여 미실행.
+- 브라우저: `node scripts/check-quiz-word-audio.mjs` 세 플랫폼0(모의 MP3, 정상 속도·재클릭 교체·단일 버튼·접근성 이름·기존 느리게/정지·interrupt/메뉴 중단·320px). `node scripts/check-browser.mjs`35항목0, `node scripts/check-toss-browser.mjs`0. 전용 CDP9223/production preview4173·4174·5175 사용. 실제 스피커 출력 검사가 아님. `scripts/check-browser.mjs`의 뜻 보기 선택자를 aria-controls로 구체화.
+- Android: `pnpm.cmd --filter @idioms/mobile exec cap sync android` 최종0. JDK21에서 `gradlew.bat "-Dorg.gradle.java.home=$env:JAVA_HOME" --no-daemon --console=plain :app:assembleDebug` 최종0, BUILD SUCCESSFUL in9s. 기존 flatDir/SDK XML 경고 유지. `python -X utf8 scripts/check-android-icons.py`0:15개 자산 크기/투명도/안전 영역·APK 픽셀 일치·Adaptive2개·dist 바이트 일치·915/3839개 ID·서명 및 메타데이터 동일. 결과 `tmp/word-audio-icons/apk-check.json`.
+- 최종 APK: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`, **5,436,776 bytes**, SHA256 `32ab0075634dd0797acd93ba600522e34d972df246817218197a9b28b77d6bb5`. `com.mnuappstudio.idiom`/모두의 이음/versionCode1/versionName1.0/min24/target36 및 기존 서명 유지. Gradle·Manifest·앱 버전·서명 설정 변경 없음.
+- 초기 실패/복구: 공통 훅의 :word ID 미처리로 새 버튼 모의 재생 실패→토스와 동일한 구간 처리 후 통과. CDP의 DOM 반환 직렬화/호출 수 검사 경합→원시 불리언·클릭 전 기준값으로 수정. 기존 PWA 검사의 첫 meaning-toggle이 새 음성 버튼을 선택→뜻 버튼을 명시한 뒤35항목 통과. PowerShell 파이프의 신규 한글 인코딩 손상→UTF-8 patch/접근성 이름 검사 후 최종 빌드에 반영. sync 사용자 프로필/Gradle 캐시 샌드박스 실패→도구 권한 승인으로 같은 명령 통과. 실패를 완료로 간주하지 않음.
+- 문서/보존: 요구사항·영어 음성 계약·모바일 README 갱신. 최종 `git diff --check`0(LF/CRLF 안내). 토스·data·shared·assets·PWA 아이콘·PWA 생성 스크립트에 Git diff 없음, 저장 키/광고/학습 데이터 변경 없음. 기존 미커밋 변경은 없었고 이번 파일만 작업 트리에 남음. Git Add/Commit/Push·배포·토스 업로드/검토·기기 설치 미실행.
+- 남은 확인: 설치 PWA/Android 실제 단어·예문 스피커 출력, 재클릭/단어 변경/메뉴/백그라운드 중단, 느리게·정지, 실패 후 재시도, Android 업데이트 후 기록·즐겨찾기 보존 및 런처 원형/사각/Adaptive 마스크 확인. 기존 토스 Android/iOS 실음성 게이트도 대기이며 전체 음성 완료로 판정하지 않음.
+
 ## 영어 MP3 통합 작업 문서·Git 마무리 (2026-12-02)
 
 - 승인: 사용자의 `마무리하자` 명령으로 이번 작업 문서 정리·명시적 파일 스테이징·커밋·origin/main 일반 푸시를 승인받음. 시작 HEAD `ad0617c`, main과 로컬 origin/main 차이0/0. 기존 영어 음성 변경만 존재하며 스테이징 없음.
@@ -1582,6 +1650,7 @@
 - [x] PWA manifest·정적 캐시·사용자 갱신 기본 구현
 - [x] 브라우저 캐시·오프라인·갱신·캐시 삭제 복구 검사
 - [x] Cloudflare 영어 MP3 연결·구간 재생 및 Chromium 실MP3 표본 자동 검사
+- [x] 퀴즈 단어 전용1배속 듣기·기존 예문 컨트롤 회귀 검사
 - [ ] 실제 기기 설치·standalone·키보드·회전·갱신 확인
 
 ### Phase 3. Toss
@@ -1597,6 +1666,9 @@
 
 - [x] React·Vite·Capacitor 구현 및 웹 빌드·sync·Debug APK 빌드 (Ionic UI 미사용)
 - [x] 영어 MP3 연결·구간 재생 및 APK 내부 자산·서명/메타데이터 검사
+- [x] 퀴즈 단어 전용1배속 듣기·브랜드 런처15개 및 Adaptive 아이콘 적용·자동 검사
+- [x] Android AdMob·UMP·Debug/Release ID 분리·토스 대응 광고 정책 및12% 아이콘 확대·Debug APK 자동 검사
+- [ ] 실제 테스트 기기 등록·Test Ad·UMP/철회·광고 위치/실패 복구 기기 확인
 - [ ] Android 기기 검증
 - [ ] 사용자 출시
 

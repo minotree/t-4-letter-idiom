@@ -25,10 +25,10 @@ export function useExampleSpeech() {
       return;
     }
     try {
-      const separator = text.indexOf('. ');
+      const separator = /:(?:word|example)$/.test(id) ? -1 : text.indexOf('. ');
       const parts = separator >= 0 ? [text.slice(0, separator), text.slice(separator + 2)] : [text];
       const play = (index: number) => {
-        const utterance = speech.create(parts[index].trim(), slow ? 0.75 : 1, { id, part: index === 0 ? 'word' : 'example' });
+        const utterance = speech.create(parts[index].trim(), slow ? 0.75 : 1, { id: id.replace(/:(word|example)$/, ''), part: id.endsWith(':example') || index > 0 ? 'example' : 'word' });
         current.current = utterance;
         setActiveId(id);
         utterance.onstart = () => {

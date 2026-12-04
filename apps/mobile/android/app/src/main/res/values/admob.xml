@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admob_app_id" translatable="false">ca-app-pub-8070497340255865~8760873879</string>
+    <string name="admob_banner_id" translatable="false">ca-app-pub-8070497340255865/5787438209</string>
+    <string name="admob_interstitial_id" translatable="false">ca-app-pub-8070497340255865/6908948189</string>
+    <string-array name="admob_test_devices" />
+</resources>

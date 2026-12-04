@@ -1,6 +1,7 @@
 import { readSessions, SessionStars, STEP_COLORS } from './LearningMilestones';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useExampleSpeech } from './useExampleSpeech';
+import { useLearningAds } from './useLearningAds';
 import { englishLetters, englishCandidates, matchesEnglish, englishLength, englishHint, SESSION_LIMIT, type EnglishWord } from '@idioms/shared';
 import type { EnglishData } from './content';
 import { createRecordAccess, type RecordStorage } from './platform';
@@ -51,12 +52,13 @@ return function EnglishLearning({ active = true }: { active?: boolean }) {
   const [attempts, setAttempts] = useState<Record<string, number>>({});
   const [message, setMessage] = useState('이어갈 알파벳을 골라 주세요.');
   const [book, setBook] = useState(false);
+  const ads = useLearningAds(active ? (book ? 'english-book' : 'english-quiz') : undefined);
   const [celebrating, setCelebrating] = useCompletionCelebration(active && !book);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [filter, setFilter] = useState<keyof Records | 'all'>('all');
   const [query, setQuery] = useState('');
   const speech = useExampleSpeech();
-  useEffect(() => { speech.stop(); }, [book, filter, query, speech.stop]);
+  useEffect(() => { speech.stop(); }, [active, book, filter, query, speech.stop]);
   const [limit, setLimit] = useState(40);
   const [floating, setFloating] = useState<{ top: number; left: number; width: number; maxHeight?: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -184,16 +186,17 @@ return function EnglishLearning({ active = true }: { active?: boolean }) {
       setMessage('선택한 후보의 철자와 달라요. 추가 힌트를 확인해 주세요.');
     }
   }
-  function restart() {
+  function reset() {
     closeFloating();
     setConfirmRestart(false);
-    if (chain.length && !finished && !window.confirm('진행 중인 이음을 마치고 새로 시작할까요?')) return;
+    if (!ads.enabled && chain.length && !finished && !window.confirm('진행 중인 이음을 마치고 새로 시작할까요?')) return;
     setCelebrating(false);
     sessionAwarded.current = false;
     setMeaningOpen(false);
     setTranslationOpen(false);
     setStart(pickStart(records)); setChain([]); choose(''); setMessage('새로운 이음을 시작해 보세요.');
   }
+  const restart = () => ads.start(reset);
   const listed = words.filter(item => (filter === 'all' || records[filter].includes(item.id)) && `${item.word} ${item.meaning} ${item.partOfSpeech}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="english-learning learning-shell panel" aria-label="영어 단어 이음 학습">
     {celebrating && <CompletionCelebration />}
@@ -219,11 +222,11 @@ return function EnglishLearning({ active = true }: { active?: boolean }) {
         })}</ol>
       </section>}
       {speech.error && <p className="notice speech-error" role="alert">{speech.error}</p>}
-      <div className="idiom-card" ref={currentCard}><span className="card-caption">{chain.length ? '방금 맞힌 단어' : '이음의 시작'}</span><h2>{current.word}</h2><div className="card-reading"><strong>{current.partOfSpeech}</strong><button type="button" className="meaning-toggle" aria-expanded={meaningOpen} aria-controls="english-meaning" onClick={() => setMeaningOpen(value => !value)}>{meaningOpen ? '뜻 접기' : '뜻 보기'} <span aria-hidden="true">ⓘ</span></button></div><p id="english-meaning" hidden={!meaningOpen}>{current.meaning}</p>
+      <div className="idiom-card" ref={currentCard}><span className="card-caption">{chain.length ? '방금 맞힌 단어' : '이음의 시작'}</span><div className="english-word-heading"><h2 lang="en">{current.word}</h2><button type="button" className="meaning-toggle word-speech" aria-label="단어 듣기" onClick={() => speech.speak(`${current.id}:word`, current.word)}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3" /><rect x="3" y="12" width="4" height="9" rx="2" /><rect x="17" y="12" width="4" height="9" rx="2" /></svg></button></div><div className="card-reading"><strong>{current.partOfSpeech}</strong><button type="button" className="meaning-toggle" aria-expanded={meaningOpen} aria-controls="english-meaning" onClick={() => setMeaningOpen(value => !value)}>{meaningOpen ? '뜻 접기' : '뜻 보기'} <span aria-hidden="true">ⓘ</span></button></div><p id="english-meaning" hidden={!meaningOpen}>{current.meaning}</p>
         {current.synonym.trim() && <div className="word-example word-synonyms" aria-label="동의어"><span>동의어</span><p>{current.synonym}</p></div>}
         {(current.example || current.exampleMeaning) && <div className="word-example" aria-label="예문"><div className="example-heading"><span>예문</span>{current.exampleMeaning && <button type="button" className="meaning-toggle" aria-expanded={translationOpen} aria-controls="english-example-translation" onClick={() => setTranslationOpen(value => !value)}>{translationOpen ? '해석 접기' : '해석 보기'} <span aria-hidden="true">ⓘ</span></button>}{current.example.trim() && <div className="card-speech" role="group" aria-label="단어와 예문 읽기"><button type="button" className="meaning-toggle" aria-label="단어와 예문 듣기" onClick={() => speech.speak(current.id, `${current.word}. ${current.example}`)}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3" /><rect x="3" y="12" width="4" height="9" rx="2" /><rect x="17" y="12" width="4" height="9" rx="2" /></svg> 듣기</button><button type="button" className="meaning-toggle" aria-label="단어와 예문 느리게 듣기" onClick={() => speech.speak(current.id, `${current.word}. ${current.example}`, true)}>느리게</button>{speech.activeId === current.id && <><button type="button" className="meaning-toggle" onClick={speech.stop}>정지</button><span role="status">읽는 중…</span></>}</div>}</div>{current.example && <p lang="en">{current.example}</p>}{current.exampleMeaning && <p id="english-example-translation" hidden={!translationOpen}>{current.exampleMeaning}</p>}</div>}
       </div>
-      {finished ? <div className="summary"><span className="eyebrow">나만의 배움 한 줄</span><h2>{chain.length === SESSION_LIMIT ? `${SESSION_LIMIT}개 단어를 이었어요!` : '이번 이음은 여기까지예요.'}</h2><p>{chain.length === SESSION_LIMIT ? '오늘 알게 된 단어들이 다음 배움의 시작이 될 거예요.' : '같은 단어를 반복하지 않고 이어갈 후보가 더 없어요.'}</p><button className="primary" onClick={restart}>새 이음 시작하기 <span aria-hidden="true">↗</span></button></div> : <>
+      {finished ? <div className="summary"><span className="eyebrow">나만의 배움 한 줄</span><h2>{chain.length === SESSION_LIMIT ? `${SESSION_LIMIT}개 단어를 이었어요!` : '이번 이음은 여기까지예요.'}</h2><p>{chain.length === SESSION_LIMIT ? '오늘 알게 된 단어들이 다음 배움의 시작이 될 거예요.' : '같은 단어를 반복하지 않고 이어갈 후보가 더 없어요.'}</p><button className="primary" disabled={ads.busy} onClick={restart}>새 이음 시작하기 <span aria-hidden="true">↗</span></button></div> : <>
         <div className="instruction"><h3>01 <span>이어갈 알파벳을 골라 주세요</span></h3><span>후보가 없는 글자는 쉬어 가요</span></div>
         <div className="characters">{englishLetters(current).map((ch, index) => {
           const count = englishCandidates(words, ch, used, history).length;
@@ -244,7 +247,7 @@ return function EnglishLearning({ active = true }: { active?: boolean }) {
       <p id="english-feedback" className="feedback" role="status">{finished ? `${chain.length}개의 영어 단어를 정답으로 이었어요.` : message}</p>
       <aside className="sidebar">
         <section className="guide"><span className="eyebrow">이렇게 이어가요</span><p>선택한 알파벳이 들어간 후보를 고르고<br />전체 영어 단어를 입력하면 정답!</p><ul><li>대소문자는 구분하지 않아요.</li><li>한 이음은 최대 {SESSION_LIMIT}문제예요.</li><li>같은 이음의 단어는 다시 나오지 않아요.</li><li>처음 만나는 단어를 먼저 보여드려요.</li><li>오답이면 철자 힌트가 하나씩 열려요.</li></ul></section>
-        <div className="session-actions">{confirmRestart ? <div className="restart-confirm"><p>지금 이음을 마치고 새로 시작할까요?</p><button onClick={restart}>새로 시작</button><button onClick={() => setConfirmRestart(false)}>계속 풀기</button></div> : <button className="text-button" onClick={() => { closeFloating(); setConfirmRestart(true); }}>새 이음 시작하기 ↻</button>}</div>
+        <div className="session-actions">{confirmRestart ? <div className="restart-confirm"><p>지금 이음을 마치고 새로 시작할까요?</p><button disabled={ads.busy} onClick={restart}>새로 시작</button><button onClick={() => setConfirmRestart(false)}>계속 풀기</button></div> : <button className="text-button" onClick={() => { closeFloating(); setConfirmRestart(true); }}>새 이음 시작하기 ↻</button>}</div>
       </aside>
     </div>
     <section className="english-book" hidden={!book} aria-labelledby="english-book-title">

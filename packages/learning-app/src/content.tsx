@@ -1,6 +1,7 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import type { Idiom, EnglishWord } from '@idioms/shared';
 import type { RecordStorage, SpeechEngine } from './platform';
+import type { LearningAds } from './useLearningAds';
 
 export type DictionaryEntry = {
   targetCode: string; word: string; hanja: string; pronunciations: string[];
@@ -16,8 +17,10 @@ export interface LearningAppOptions {
   dictionarySource: { author: string; title: string; exportDate: string; license: string; licenseUrl: string; url: string };
   hanjaLicenseUrl: string;
   privacyPolicyUrl?: string;
+  appInfoContent?: ReactNode;
   storage: RecordStorage;
   speech: SpeechEngine;
+  ads?: LearningAds;
   applyUpdate?(worker: ServiceWorker): void;
 }
 export const ContentContext = createContext<LearningAppOptions | null>(null);

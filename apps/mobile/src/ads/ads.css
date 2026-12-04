@@ -1,0 +1,8 @@
+:root { --android-banner-height: 0px; }
+.app { padding-bottom: calc(90px + var(--android-banner-height) + env(safe-area-inset-bottom)) !important; }
+.android-ad-options { max-width: 760px; margin: 0 auto; padding: 0 20px; font-size: 13px; }
+.android-ad-options:not(:empty) { padding-bottom: calc(90px + var(--android-banner-height) + env(safe-area-inset-bottom)); }
+.android-ad-privacy { margin: 12px 0; padding: 16px; border: 1px solid #dce6dc; border-radius: 12px; background: #fff; }
+.android-ad-privacy h2 { margin: 0 0 8px; font-size: 15px; }
+.android-ad-privacy p { margin: 0 0 12px; }
+.android-ad-privacy button { min-height: 44px; }

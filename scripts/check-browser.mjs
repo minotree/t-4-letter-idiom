@@ -341,9 +341,9 @@ try {
   await evaluate(`document.querySelector('.bottom-nav a[href="#english"]').click()`);
   await until(`!!document.querySelector('.english-learning .characters button')`);
   assert.equal(await evaluate(`document.querySelector('#english-meaning').hidden`), true);
-  await evaluate(`document.querySelector('.english-learning .meaning-toggle').click()`);
+  await evaluate(`document.querySelector('button[aria-controls="english-meaning"]').click()`);
   assert.equal(await evaluate(`document.querySelector('#english-meaning').hidden`), false);
-  await evaluate(`document.querySelector('.english-learning .meaning-toggle').click()`);
+  await evaluate(`document.querySelector('button[aria-controls="english-meaning"]').click()`);
   assert.equal(await evaluate(`document.querySelector('#english-meaning').hidden`), true);
   checks.push('영어 뜻 기본 숨김·보기/접기');
   await until(`!!document.querySelector('#english-example-translation')`);

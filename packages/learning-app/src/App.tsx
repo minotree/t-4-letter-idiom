@@ -9,8 +9,9 @@ import DictionaryDetails from './DictionaryDetails';
 import DictionaryLicense from './DictionaryLicense';
 import { createRecordAccess } from './platform';
 import { CompletionCelebration, useCompletionCelebration } from './CompletionCelebration';
+import { useLearningAds } from './useLearningAds';
 
-export function createApp({ data, englishSource, loadEnglish, applyUpdate, storage, privacyPolicyUrl }: LearningAppOptions) {
+export function createApp({ data, englishSource, loadEnglish, applyUpdate, storage, privacyPolicyUrl, appInfoContent }: LearningAppOptions) {
 const records = createRecordAccess(storage);
 const EnglishLearning = lazy(async () => {
   const [module, raw] = await Promise.all([import('./EnglishLearning'), loadEnglish()]);
@@ -61,6 +62,7 @@ return function App() {
   const [completed, setCompleted] = useState(() => new Set(savedCompleted.ids));
   const [mistakes, setMistakes] = useState(() => new Set(savedMistakes.ids));
   const [page, setPage] = useState(currentPage);
+  const ads = useLearningAds(page === 'english' ? undefined : page === 'home' ? 'home' : page === 'book' ? 'hanja-book' : 'hanja-quiz');
   const [celebrating, setCelebrating] = useCompletionCelebration(page === 'quiz');
   const [englishOpened, setEnglishOpened] = useState(() => location.hash === '#english');
   const [hanjaPage, setHanjaPage] = useState(() => location.hash === '#idioms' ? 'book' : 'quiz');
@@ -354,7 +356,7 @@ return function App() {
             <span className="eyebrow">나만의 배움 한 줄</span>
             <h2>{chain.length >= HANJA_SESSION_LIMIT ? `총 ${HANJA_SESSION_LIMIT}개의 한자성어를 이었어요!` : '이번 이음은 여기까지예요.'}</h2>
             <p>{chain.length >= HANJA_SESSION_LIMIT ? '오늘 알게 된 말들이 다음 도전에 힘이 될 거예요.' : '같은 한자성어를 반복하지 않고 이어갈 후보가 더 없어요.'}</p>
-            <button className="primary" onClick={restart}>새 이음 시작하기 <span aria-hidden="true">↗</span></button>
+            <button className="primary" disabled={ads.busy} onClick={() => ads.start(restart)}>새 이음 시작하기 <span aria-hidden="true">↗</span></button>
           </div> : <>
             <div className="instruction"><h3>01 <span>이어갈 한 글자를 골라 주세요</span></h3><span>후보가 없는 글자는 쉬어 가요</span></div>
             <div className="characters">{[...current.reading].map((ch, index) => {
@@ -386,7 +388,7 @@ return function App() {
         </section>
         <aside className="sidebar">
           <section className="guide"><span className="eyebrow">이렇게 이어가요</span><p>선택한 한글 글자가 독음에 들어간 후보를 고르고<br />전체 독음을 입력하면 정답!</p><ul><li>한자는 달라도 같은 한글이면 이어져요.</li><li>한 이음은 최대 {HANJA_SESSION_LIMIT}문제예요.</li><li>같은 이음의 한자성어는 다시 나오지 않아요.</li><li>처음 만나는 한자성어를 먼저 보여드려요.</li><li>오답이면 독음 힌트가 하나씩 열려요.</li></ul></section>
-          <div className="session-actions">{confirmRestart ? <div className="restart-confirm"><p>지금 이음을 마치고 새로 시작할까요?</p><button onClick={restart}>새로 시작</button><button onClick={() => setConfirmRestart(false)}>계속 풀기</button></div> : <button className="text-button" onClick={() => setConfirmRestart(true)}>새 이음 시작하기 ↻</button>}</div>
+          <div className="session-actions">{confirmRestart ? <div className="restart-confirm"><p>지금 이음을 마치고 새로 시작할까요?</p><button disabled={ads.busy} onClick={() => ads.start(restart)}>새로 시작</button><button onClick={() => setConfirmRestart(false)}>계속 풀기</button></div> : <button className="text-button" onClick={() => setConfirmRestart(true)}>새 이음 시작하기 ↻</button>}</div>
         </aside>
       </div>
       </div>
@@ -405,7 +407,7 @@ return function App() {
         {privacyPolicyUrl && <a className="privacy-policy-link" href={privacyPolicyUrl} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>}
       </footer>
       <nav className="bottom-nav" aria-label="학습 선택"><a href="#home" aria-current={page === 'home' ? 'page' : undefined}><span aria-hidden="true">⌂</span>홈</a><a href={hanjaPage === 'book' ? '#idioms' : '#main'} aria-current={page === 'quiz' || page === 'book' ? 'page' : undefined}><span aria-hidden="true">字</span>한자 학습</a><a href="#english" aria-current={page === 'english' ? 'page' : undefined}><span aria-hidden="true">Aa</span>영어 학습</a></nav>
-      {page === 'home' && <section className="app-info" aria-label="앱 정보"><details><summary>앱 정보</summary><details><summary>데이터 출처·라이선스</summary><DictionaryLicense /></details></details></section>}
+      {page === 'home' && <section className="app-info" aria-label="앱 정보"><details><summary>앱 정보</summary>{appInfoContent}<details><summary>데이터 출처·라이선스</summary><DictionaryLicense /></details></details></section>}
     </main>
   );
 }

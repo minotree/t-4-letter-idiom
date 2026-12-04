@@ -26,3 +26,4 @@ export function createLearningApp(options: LearningAppOptions) {
 }
 export type { LearningAppOptions, EnglishData } from './content';
 export type { RecordStorage, SpeechEngine } from './platform';
+export type { LearningAds, LearningScreen } from './useLearningAds';
