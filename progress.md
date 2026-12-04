@@ -1,5 +1,13 @@
 # 사자성어 학습 구현 진행표
 
+## Android 버전·Release 최적화 설정 마무리 (2026-12-04)
+
+- 요청/범위: `마무리하자` 승인으로 남은 `apps/mobile/android/app/build.gradle` 변경과 관련 문서를 정리하고 커밋·일반 푸시한다. 앞선 UI·광고 작업은 이미 fd2ce12에 포함되어 있다. 미추적 controller 백업 파일은 보존하고 커밋에서 제외한다.
+- 변경: versionCode 2/versionName 1.0.1, Release minifyEnabled·shrinkResources 활성화 및 proguard-android-optimize.txt 사용. 앱 ID·서명 구성·학습 코드는 유지. 작업 규칙 변경이 없어 AGENTS.md는 수정하지 않음.
+- 검증: Android 폴더에서 `.\gradlew.bat "-Dorg.gradle.java.home=$env:JAVA_HOME" --no-daemon --console=plain :app:assembleDebug` 최초 sandbox Gradle 캐시 잠금 경로 권한 오류(1), 권한 확장 후 통과(0), BUILD SUCCESSFUL/95 tasks. 기존 flatDir·SDK XML·Gradle deprecation 경고 유지. `git diff --check` 통과(0, LF/CRLF 안내).
+- 미검증: 현재 세션에 Release 서명 환경변수 4개가 없어 Release APK/AAB 빌드·축소 결과·서명은 재검증하지 않음. 기존 Release APK output-metadata.json은 1.0/코드1로 이번 버전 산출물이 아님. 웹 소스 변경이 없어 타입/웹 빌드/브라우저 검사는 반복하지 않음. 이번 Debug 빌드는 기존 동기화 자산 사용이며 새 Capacitor sync는 하지 않음.
+- 남은 작업: 서명 환경을 준비한 사용자 환경에서 1.0.1 Release APK/AAB 재생성·서명/네이티브 브리지·광고·음성·업데이트 설치 검증. 축소 빌드의 실제 실행은 별도 확인 필요. 업로드·배포·검토 요청·출시는 실행하지 않음. 커밋·푸시 결과는 Git 이력 및 최종 보고에 기록한다.
+
 ## PWA·Android 영어 철자 가로 스크롤 적용 (2026-12-04)
 
 - 요청/변경: 직전 확인 결과에 따라 PWA·Android 영어 철자 영역을 토스처럼 좌우 스크롤하도록 변경. `packages/learning-app/src/styles.css`에 `.english-learning .characters` 전용 grid/열 최소52px/overflow-x:auto 규칙1개 추가. 기존 한자 영역·토스·버튼 이벤트·학습 규칙은 수정하지 않음. 기존 미커밋 변경 보존.

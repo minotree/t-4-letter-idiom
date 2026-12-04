@@ -12,6 +12,8 @@ React + Vite + Capacitor Debug 앱이다. 2026-12-03 Android 전용 AdMob·UMP�
 
 ## 로컬 빌드
 
+2026-12-04 현재 소스 버전은 versionCode 2/versionName 1.0.1이다. Release는 코드·리소스 축소와 `proguard-android-optimize.txt`를 사용한다. Debug 빌드는 통과했으나 이 설정의 Release 재빌드·실기기 실행은 대기다. 기존 Release APK 메타데이터는 1.0/코드1이므로 새 버전으로 사용하지 않는다. Release 빌드에는 `MNU_ANDROID_KEYSTORE_PATH`, `MNU_ANDROID_KEYSTORE_PASSWORD`, `MNU_ANDROID_KEY_ALIAS`, `MNU_ANDROID_KEY_PASSWORD` 환경변수가 모두 필요하다. 축소 결과의 네이티브 브리지·광고·음성과 서명·업데이트 설치를 확인한 뒤 사용자 승인 절차에 따라 업로드한다.
+
 프로젝트 루트에서:
 
 ```powershell
